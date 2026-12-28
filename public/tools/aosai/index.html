@@ -1,0 +1,1502 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#2E6B52" />
+<title>奥赛制 · 轮换搭档双打</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23D9F24A'/%3E%3Cpath d='M4 10c7 2 7 10 0 12M28 10c-7 2-7 10 0 12' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E" />
+<style>
+:root {
+  --paper: #e9eef3;
+  --card: #ffffff;
+  --ink: #0f1c2e;
+  --muted: #5b6b80;
+  --rule: #d3dbe5;
+  --court: #24569b;
+  --court-deep: #173d73;
+  --surround: #2e6b52;
+  --ball: #d9f24a;
+  --warn: #b4532a;
+  --pos: #1f7a4d;
+  --num: "DIN Alternate", "DIN Condensed", Bahnschrift, "Roboto Condensed", "Arial Narrow", sans-serif;
+  --body: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.55 var(--body); -webkit-text-size-adjust: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--court); outline-offset: 2px; }
+
+/* masthead */
+.masthead { background: var(--surround); color: #fff; }
+.masthead__inner { max-width: 980px; margin: 0 auto; padding: 18px 16px 10px; }
+.masthead__eyebrow { margin: 0; font-size: 12px; letter-spacing: .12em; color: var(--ball); }
+.masthead__title { margin: 2px 0 0; font-size: 24px; line-height: 1.25; font-weight: 700; }
+.masthead__meta { margin: 4px 0 0; font-size: 13px; opacity: .85; }
+.tabs { position: sticky; top: 0; z-index: 10; background: var(--surround); border-bottom: 1px solid rgba(0,0,0,.15); }
+.tabs__inner { max-width: 980px; margin: 0 auto; display: flex; padding: 0 8px; }
+.tab { flex: 1 1 0; max-width: 140px; background: none; border: 0; color: rgba(255,255,255,.75); padding: 12px 8px 10px; font-size: 15px; font-weight: 600; cursor: pointer; border-bottom: 3px solid transparent; }
+.tab[aria-current="page"] { color: #fff; border-bottom-color: var(--ball); }
+.tab:disabled { opacity: .35; cursor: default; }
+.tab:focus-visible { outline-color: var(--ball); outline-offset: -3px; }
+
+main { max-width: 980px; margin: 0 auto; padding: 16px 16px 80px; }
+
+/* generic */
+.panel { background: var(--card); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px 16px; margin-bottom: 14px; }
+.panel--quiet { background: transparent; }
+.panel h2 { margin: 0 0 10px; font-size: 16px; }
+.count { font-family: var(--num); font-weight: 700; color: var(--court); margin-left: 6px; font-size: 18px; }
+.field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 200px; min-width: 0; }
+.field--narrow { flex: 0 1 120px; }
+.field > span { font-size: 13px; color: var(--muted); }
+.field input, .field select, .field textarea { width: 100%; padding: 9px 10px; border: 1px solid #b9c5d3; border-radius: 4px; background: #fff; }
+.field textarea { resize: vertical; line-height: 1.6; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.row--top { align-items: flex-start; }
+.group-title { font-size: 16px; margin: 22px 0 8px; }
+.hint { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+.warn { color: var(--warn); font-size: 13px; margin: 8px 0 0; }
+.chips { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.chips li { background: #eef3f8; border: 1px solid var(--rule); border-radius: 999px; padding: 2px 10px; font-size: 13px; }
+fieldset { border: 0; padding: 0; margin: 12px 0 0; }
+legend { font-size: 13px; color: var(--muted); padding: 0; margin-bottom: 4px; }
+.radios label { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.radios__row { display: flex; flex-wrap: wrap; gap: 0 22px; }
+.radios__row label { flex: 0 0 auto; }
+input[type="radio"] { accent-color: var(--court); width: 18px; height: 18px; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 8px 14px; border: 1px solid #9fb0c4; border-radius: 4px; background: #fff; color: var(--ink); cursor: pointer; text-decoration: none; font-size: 14px; white-space: nowrap; }
+.btn:hover { border-color: var(--court); }
+.btn--primary { background: var(--court); border-color: var(--court); color: #fff; font-weight: 600; }
+.btn--primary:hover { background: var(--court-deep); }
+.btn--danger { color: var(--warn); border-color: #e2b8a4; }
+.btn--link { border: 0; background: none; color: var(--court); text-decoration: underline; padding: 8px 4px; }
+.btn:disabled { opacity: .45; cursor: default; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 14px 0; }
+
+/* toolbar + meter */
+.toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.toolbar .actions { margin: 0; }
+.meter { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: baseline; min-width: 200px; }
+.meter__num { font-family: var(--num); font-size: 30px; font-weight: 700; line-height: 1; }
+.meter__num small { font-size: 18px; color: var(--muted); }
+.meter__label { font-size: 13px; color: var(--muted); }
+.meter__bar { grid-column: 1 / -1; height: 4px; background: var(--rule); border-radius: 2px; margin-top: 6px; overflow: hidden; }
+.meter__bar span { display: block; height: 100%; background: var(--surround); transition: width .3s; }
+
+/* rounds */
+.round { margin-top: 26px; }
+.round__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; border-bottom: 1px solid var(--rule); padding-bottom: 6px; margin-bottom: 14px; }
+.round__head h2 { margin: 0; font-size: 15px; font-weight: 600; display: flex; align-items: baseline; gap: 4px; }
+.round__num { font-family: var(--num); font-size: 34px; font-weight: 700; line-height: 1; padding: 0 2px; }
+.round--current .round__num { background: linear-gradient(transparent 62%, var(--ball) 62%); }
+.round--done .round__head { opacity: .6; }
+.round__status { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--rule); color: var(--muted); }
+.round--current .round__status { background: var(--ink); color: #fff; border-color: var(--ink); }
+.round__rest { font-size: 13px; color: var(--muted); }
+.courts { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+
+/* the court card */
+.court { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 132px; padding: 26px 18px 16px; background: var(--court); color: #fff; border-radius: 3px; box-shadow: 0 0 0 7px var(--surround); margin: 7px; }
+.court__lines { position: absolute; inset: 10px; width: calc(100% - 20px); height: calc(100% - 20px); color: rgba(255,255,255,.8); pointer-events: none; }
+.court__lines * { vector-effect: non-scaling-stroke; stroke-width: 1.5px; }
+.court__lines .net { stroke-width: 3px; stroke: #fff; }
+.court__label { position: absolute; top: -6px; left: 6px; font-size: 12px; font-weight: 600; background: var(--surround); padding: 0 6px; border-radius: 2px; letter-spacing: .04em; }
+.court__side { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 6px; transition: opacity .2s; }
+.court__name { font-size: 16px; font-weight: 700; line-height: 1.2; text-align: center; word-break: break-all; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.court__name--tbd { font-weight: 400; opacity: .6; }
+.court__side--won::after { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--ball); box-shadow: inset -2px -2px 0 rgba(0,0,0,.12), 0 0 0 2px rgba(15,28,46,.25); margin-top: 2px; }
+.court__side--lost { opacity: .55; }
+.court__score { position: relative; z-index: 1; display: flex; gap: 10px; }
+.court__score input { width: 44px; height: 48px; text-align: center; font-family: var(--num); font-size: 28px; font-weight: 700; color: #fff; background: var(--court-deep); border: 1px solid rgba(255,255,255,.45); border-radius: 4px; padding: 0; }
+.court__score input::placeholder { color: rgba(255,255,255,.3); }
+.court__score input:focus-visible { outline: 3px solid var(--ball); outline-offset: 1px; }
+.court__score input:disabled { opacity: .4; }
+.court__problem { grid-column: 1 / -1; position: relative; z-index: 1; margin: 10px 0 0; justify-self: center; font-size: 12px; background: #fbe3d6; color: #8a3416; padding: 2px 8px; border-radius: 3px; }
+
+/* standings */
+.table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
+.table th, .table td { padding: 9px 10px; text-align: left; border-bottom: 1px solid #e6ebf1; }
+.table thead th { font-size: 12px; color: var(--muted); font-weight: 600; background: #f4f7fa; }
+.table tbody th { font-weight: 600; }
+.table .num { text-align: right; font-family: var(--num); font-size: 17px; font-variant-numeric: tabular-nums; }
+.table .rank { width: 48px; text-align: center; font-family: var(--num); font-size: 22px; font-weight: 700; }
+.table thead .rank { font: 600 12px/1.4 var(--body); white-space: nowrap; }
+.table tr.cut td, .table tr.cut th { border-bottom: 2px dashed var(--court); }
+.pos { color: var(--pos); }
+.neg { color: var(--warn); }
+
+/* playoff */
+.seeds { margin: 10px 0 0; padding-left: 26px; columns: 2; }
+.seeds li { padding: 2px 0; }
+.seeds li::marker { font-family: var(--num); font-weight: 700; }
+.champions { display: flex; align-items: center; gap: 14px; background: var(--ink); color: #fff; border-radius: 6px; padding: 16px 18px; margin-bottom: 20px; }
+.champions__tag { background: var(--ball); color: var(--ink); font-weight: 700; font-size: 13px; padding: 3px 10px; border-radius: 999px; }
+.champions__names { font-size: 22px; font-weight: 700; }
+
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 6px; font-size: 14px; z-index: 50; max-width: calc(100% - 32px); }
+
+@media (max-width: 420px) {
+  .court { padding: 26px 8px 14px; }
+  .court__name { font-size: 15px; }
+  .court__score { gap: 8px; }
+  .court__score input { width: 40px; }
+  .table th, .table td { padding: 8px 6px; }
+}
+@media print {
+  .tabs, .toolbar, .actions, .toast { display: none !important; }
+  body { background: #fff; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+'use strict';
+// ===== LOGIC START =====
+
+/* ---------- random ---------- */
+function createRng(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function shuffle(items, rng) {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+const randomSeed = () => Math.floor(Math.random() * 2 ** 31);
+const range = (n) => Array.from({ length: n }, (_, i) => i);
+const matrix = (n) => Array.from({ length: n }, () => new Array(n).fill(0));
+
+/* ---------- schedule ---------- */
+const INF = -1;
+/*
+ * Initial rounds of cyclic whist tournaments (found by offline search).
+ * [a, b, c, d] = a&b v c&d. For 4k players the elements are Z_(4k-1) plus INF;
+ * for 4k+1 players they are Z_(4k+1) and element 0 rests. Shifting by 1 per
+ * round makes every two players partner exactly once and face each other
+ * exactly twice. 9 and 29 have no cyclic solution.
+ */
+const WHIST_STARTERS = {
+  4: [[INF, 2, 0, 1]],
+  5: [[1, 4, 2, 3]],
+  8: [[INF, 2, 0, 3], [1, 6, 4, 5]],
+  12: [[INF, 6, 0, 2], [1, 4, 3, 7], [5, 10, 8, 9]],
+  13: [[1, 8, 2, 12], [3, 11, 6, 10], [4, 5, 7, 9]],
+  16: [[INF, 6, 0, 4], [1, 11, 5, 8], [2, 10, 7, 9], [3, 12, 13, 14]],
+  17: [[1, 8, 2, 14], [3, 11, 13, 16], [4, 15, 6, 7], [5, 9, 10, 12]],
+  20: [[INF, 5, 0, 1], [2, 6, 4, 15], [3, 10, 14, 17], [7, 16, 8, 13], [9, 11, 12, 18]],
+  21: [[1, 7, 2, 3], [4, 8, 13, 15], [5, 18, 9, 12], [6, 16, 14, 19], [10, 17, 11, 20]],
+  24: [[INF, 22, 0, 1], [2, 18, 3, 6], [4, 15, 9, 17], [5, 14, 11, 21], [7, 12, 16, 20], [8, 10, 13, 19]],
+  25: [[1, 24, 2, 3], [4, 20, 11, 18], [5, 19, 13, 16], [6, 23, 10, 14], [7, 22, 12, 17], [8, 21, 9, 15]],
+  28: [[INF, 9, 0, 1], [2, 24, 3, 5], [4, 19, 6, 13], [7, 10, 17, 21], [8, 18, 15, 23], [11, 22, 12, 26], [14, 20, 16, 25]],
+  32: [[INF, 19, 0, 1], [2, 29, 3, 5], [4, 13, 6, 14], [7, 24, 9, 20], [8, 27, 16, 22], [10, 28, 18, 25], [11, 21, 15, 30], [12, 17, 23, 26]],
+};
+const MAX_ATTEMPTS = 30;
+const PAIRING_NODE_BUDGET = 20000;
+const GROUPING_NODE_BUDGET = 5000;
+const REFINE_SWEEPS = 6;
+
+function matchesPerRound(n, courts) {
+  return Math.max(0, Math.min(courts, Math.floor(n / 4)));
+}
+/* 4k players, or 4k+1 with one resting per round, and enough courts for everyone else. */
+function hasPerfectRotation(n, courts) {
+  const m = matchesPerRound(n, courts);
+  if (n < 4) return false;
+  if (n % 4 === 0) return m === n / 4;
+  if (n % 4 === 1) return m === (n - 1) / 4;
+  return false;
+}
+function hasBalancedOpponents(n, courts) {
+  return hasPerfectRotation(n, courts) && n in WHIST_STARTERS;
+}
+/* Rounds needed for (roughly) everyone to partner everyone once. */
+function fullCycleRounds(n, courts) {
+  if (hasPerfectRotation(n, courts)) return n % 2 === 0 ? n - 1 : n;
+  const m = matchesPerRound(n, courts);
+  if (m === 0) return 0;
+  return Math.ceil((n * (n - 1)) / 2 / (2 * m));
+}
+
+function generateSchedule(playerIds, courts, rounds, seed) {
+  const n = playerIds.length;
+  if (matchesPerRound(n, courts) === 0 || rounds <= 0) return [];
+  const rng = createRng(seed);
+  const onlyWhist = WHIST_STARTERS[n] && hasPerfectRotation(n, courts) && rounds <= fullCycleRounds(n, courts);
+  const attempts = onlyWhist ? 1 : Math.max(3, Math.min(MAX_ATTEMPTS, Math.round(2000 / (n * n))));
+  let best = null;
+  for (let a = 0; a < attempts; a++) {
+    const candidate = buildOnce(n, courts, rounds, rng);
+    if (!best || candidate.cost < best.cost) best = candidate;
+  }
+  return toRounds(best.rounds, playerIds);
+}
+
+/* ---------- mixed doubles: every team is one man + one woman ---------- */
+function mixedMatchesPerRound(men, women, courts) {
+  return Math.max(0, Math.min(courts, Math.floor(Math.min(men, women) / 2)));
+}
+/* Equal, even numbers of men and women with a court per two couples: a Latin square gives every man every woman once. */
+function hasPerfectMixed(men, women, courts) {
+  return men === women && men >= 2 && men % 2 === 0 && mixedMatchesPerRound(men, women, courts) === men / 2;
+}
+function mixedCycleRounds(men, women, courts) {
+  if (hasPerfectMixed(men, women, courts)) return men;
+  const m = mixedMatchesPerRound(men, women, courts);
+  return m === 0 ? 0 : Math.ceil((men * women) / (2 * m));
+}
+
+function generateMixedSchedule(menIds, womenIds, courts, rounds, seed) {
+  const a = menIds.length, b = womenIds.length;
+  if (mixedMatchesPerRound(a, b, courts) === 0 || rounds <= 0) return [];
+  const rng = createRng(seed);
+  const n = a + b;
+  const attempts = Math.max(3, Math.min(MAX_ATTEMPTS, Math.round(2000 / (n * n))));
+  let best = null;
+  for (let i = 0; i < attempts; i++) {
+    const candidate = buildMixedOnce(a, b, courts, rounds, rng);
+    if (!best || candidate.cost < best.cost) best = candidate;
+  }
+  return toRounds(best.rounds, [...menIds, ...womenIds]);
+}
+
+/* Indices 0..a-1 are men, a..a+b-1 are women. */
+function buildMixedOnce(a, b, courts, rounds, rng) {
+  const n = a + b;
+  const m = mixedMatchesPerRound(a, b, courts);
+  const cycle = hasPerfectMixed(a, b, courts) ? a : 0;
+  const men = shuffle(range(a), rng);
+  const women = shuffle(range(b).map((i) => i + a), rng);
+  const isMan = (i) => i < a;
+  const tally = { partner: matrix(n), opponent: matrix(n), rests: new Array(n).fill(0) };
+  const out = [];
+  for (let r = 0; r < rounds; r++) {
+    let pairs, resting;
+    if (r < cycle) {
+      pairs = men.map((man, i) => [man, women[(i + r) % a]]);
+      resting = [];
+    } else {
+      resting = [
+        ...pickResting(men, a - 2 * m, tally.rests, rng),
+        ...pickResting(women, b - 2 * m, tally.rests, rng),
+      ];
+      const restingSet = new Set(resting);
+      const active = range(n).filter((i) => !restingSet.has(i));
+      pairs = bestPairing(active, tally.partner, rng, (x, y) => isMan(x) !== isMan(y))
+        .map(([x, y]) => (isMan(x) ? [x, y] : [y, x]));
+    }
+    const matches = bestGrouping(pairs, tally.opponent, rng);
+    record(tally, matches, resting, 1);
+    out.push({ matches, resting });
+  }
+  refineGroupings(out, tally, rng);
+  const restsOf = (group) => group.map((i) => tally.rests[i]);
+  const spread = (xs) => (xs.length ? Math.max(...xs) - Math.min(...xs) : 0);
+  const cost = scheduleCost({ ...tally, rests: [0] }) + 1000 * (spread(restsOf(men)) + spread(restsOf(women)));
+  return { rounds: out, cost };
+}
+
+function toRounds(rounds, playerIds) {
+  return rounds.map((round, r) => ({
+    index: r,
+    resting: round.resting.map((i) => playerIds[i]),
+    matches: round.matches.map(([a, b], c) => ({
+      id: `r${r + 1}-c${c + 1}`,
+      court: c + 1,
+      sides: [[playerIds[a[0]], playerIds[a[1]]], [playerIds[b[0]], playerIds[b[1]]]],
+      score: null,
+    })),
+  }));
+}
+
+function buildOnce(n, courts, rounds, rng) {
+  const m = matchesPerRound(n, courts);
+  const cycle = hasPerfectRotation(n, courts) ? fullCycleRounds(n, courts) : 0;
+  const order = shuffle(range(n), rng);
+  const tally = { partner: matrix(n), opponent: matrix(n), rests: new Array(n).fill(0) };
+  const relabel = ([a, b]) => [order[a], order[b]];
+  const out = [];
+  for (let r = 0; r < rounds; r++) {
+    let matches, resting;
+    const whist = r < cycle ? whistRound(n, r) : null;
+    if (whist) {
+      matches = whist.matches.map(([a, b]) => [relabel(a), relabel(b)]);
+      resting = whist.resting.map((p) => order[p]);
+    } else if (r < cycle) {
+      const circle = circlePairs(n, r);
+      matches = bestGrouping(circle.pairs.map(relabel), tally.opponent, rng);
+      resting = circle.resting.map((p) => order[p]);
+    } else {
+      resting = pickResting(range(n), n - 4 * m, tally.rests, rng);
+      const restingSet = new Set(resting);
+      const pairs = bestPairing(range(n).filter((i) => !restingSet.has(i)), tally.partner, rng);
+      matches = bestGrouping(pairs, tally.opponent, rng);
+    }
+    record(tally, matches, resting, 1);
+    out.push({ matches, resting });
+  }
+  refineGroupings(out, tally, rng);
+  return { rounds: out, cost: scheduleCost(tally) };
+}
+
+function whistRound(n, r) {
+  const starter = WHIST_STARTERS[n];
+  if (!starter) return null;
+  const mod = n % 2 === 0 ? n - 1 : n;
+  const shift = (e) => (e === INF ? n - 1 : (e + r) % mod);
+  return {
+    matches: starter.map(([a, b, c, d]) => [[shift(a), shift(b)], [shift(c), shift(d)]]),
+    resting: n % 2 === 0 ? [] : [shift(0)],
+  };
+}
+
+/* Circle method: a 1-factorization; for odd n the fixed slot is a dummy whose partner rests. */
+function circlePairs(n, r) {
+  const size = n % 2 === 0 ? n : n + 1;
+  const mod = size - 1;
+  const raw = [[size - 1, r % mod]];
+  for (let k = 1; k < size / 2; k++) raw.push([(r + k) % mod, (r - k + mod) % mod]);
+  const pairs = [], resting = [];
+  for (const [a, b] of raw) {
+    if (a === n) resting.push(b);
+    else if (b === n) resting.push(a);
+    else pairs.push([a, b]);
+  }
+  return { pairs, resting };
+}
+
+function pickResting(candidates, count, rests, rng) {
+  if (count <= 0) return [];
+  return shuffle(candidates, rng).sort((a, b) => rests[a] - rests[b]).slice(0, count);
+}
+
+const repeatCost = (c) => c * c + c;
+
+function bestPairing(active, partner, rng, canPair = () => true) {
+  let best = [], bestCost = Infinity, nodes = 0;
+  const dfs = (remaining, acc, cost) => {
+    if (cost >= bestCost || nodes++ > PAIRING_NODE_BUDGET) return;
+    if (remaining.length === 0) { best = [...acc]; bestCost = cost; return; }
+    const [first, ...rest] = remaining;
+    const options = shuffle(rest.filter((x) => canPair(first, x)), rng).sort((x, y) => partner[first][x] - partner[first][y]);
+    for (const p of options) {
+      acc.push([first, p]);
+      dfs(rest.filter((x) => x !== p), acc, cost + repeatCost(partner[first][p]));
+      acc.pop();
+      if (bestCost === 0) return;
+    }
+  };
+  dfs(shuffle(active, rng), [], 0);
+  return best;
+}
+
+function groupingCost(matches, opponent) {
+  let cost = 0;
+  for (const [a, b] of matches) for (const x of a) for (const y of b) cost += repeatCost(opponent[x][y]);
+  return cost;
+}
+
+function bestGrouping(pairs, opponent, rng) {
+  let best = [], bestCost = Infinity, nodes = 0;
+  const dfs = (remaining, acc, cost) => {
+    if (cost >= bestCost || nodes++ > GROUPING_NODE_BUDGET) return;
+    if (remaining.length === 0) { best = [...acc]; bestCost = cost; return; }
+    const [first, ...rest] = remaining;
+    for (const other of rest) {
+      acc.push([first, other]);
+      dfs(rest.filter((x) => x !== other), acc, cost + groupingCost([[first, other]], opponent));
+      acc.pop();
+      if (bestCost === 0) return;
+    }
+  };
+  dfs(shuffle(pairs, rng), [], 0);
+  return best;
+}
+
+/* Early rounds were grouped knowing nothing about later ones; re-group against the full schedule. */
+function refineGroupings(rounds, tally, rng) {
+  for (let sweep = 0; sweep < REFINE_SWEEPS; sweep++) {
+    let improved = false;
+    for (const round of rounds) {
+      record(tally, round.matches, [], -1);
+      const candidate = bestGrouping(round.matches.flatMap(([a, b]) => [a, b]), tally.opponent, rng);
+      if (groupingCost(candidate, tally.opponent) < groupingCost(round.matches, tally.opponent)) {
+        round.matches = candidate;
+        improved = true;
+      }
+      record(tally, round.matches, [], 1);
+    }
+    if (!improved) return;
+  }
+}
+
+function record(tally, matches, resting, delta) {
+  for (const [a, b] of matches) {
+    for (const [x, y] of [a, b]) { tally.partner[x][y] += delta; tally.partner[y][x] += delta; }
+    for (const x of a) for (const y of b) { tally.opponent[x][y] += delta; tally.opponent[y][x] += delta; }
+  }
+  for (const r of resting) tally.rests[r] += delta;
+}
+
+function scheduleCost({ partner, opponent, rests }) {
+  let cost = 0;
+  for (let i = 0; i < partner.length; i++) {
+    for (let j = i + 1; j < partner.length; j++) cost += 100 * partner[i][j] ** 2 + opponent[i][j] ** 2;
+  }
+  return cost + 1000 * (Math.max(...rests) - Math.min(...rests));
+}
+
+/* ---------- match format ---------- */
+const FORMAT_KINDS = [
+  { kind: 'firstTo', label: '先到 N 局（短盘）' },
+  { kind: 'set', label: '标准一盘（领先 2 局）' },
+  { kind: 'fixedTotal', label: '固定打 N 局（可平局）' },
+];
+
+const TIEBREAKS = {
+  5: '抢五（先到 5 分即胜）',
+  7: '抢七（先到 7 分且领先 2 分）',
+};
+
+function describeFormat(f) {
+  const n = f.games, tb = TIEBREAKS[f.tiebreak];
+  const cap = f.timeCap ? `；每轮限时 ${f.timeCap} 分钟，到点按当时局数计` : '';
+  switch (f.kind) {
+    case 'firstTo': return `先到 ${n} 局，${n - 1}:${n - 1} ${tb}${cap}`;
+    case 'set': return `一盘 ${n} 局，${n}:${n} ${tb}${cap}`;
+    case 'fixedTotal': return `固定打 ${n} 局，可平局${cap}`;
+    default: throw new Error(`unknown format ${f.kind}`);
+  }
+}
+
+/* With a time cap, a match stopped early keeps whatever score it reached (a tie counts as a draw). */
+function scoreProblem(f, [a, b]) {
+  const n = f.games, hi = Math.max(a, b), lo = Math.min(a, b);
+  const capNote = f.timeCap ? '，或限时到点时的比分' : '';
+  switch (f.kind) {
+    case 'firstTo':
+      if (hi === n && lo <= n - 1) return null;
+      if (f.timeCap && hi < n) return null;
+      return `先到 ${n} 局的比分应在 ${n}:0 到 ${n}:${n - 1} 之间${capNote}`;
+    case 'set': {
+      if ((hi === n && lo <= n - 2) || (hi === n + 1 && (lo === n - 1 || lo === n))) return null;
+      if (f.timeCap && hi <= n) return null;
+      return `一盘 ${n} 局的比分应为 ${n}:0–${n}:${n - 2}、${n + 1}:${n - 1} 或 ${n + 1}:${n}${capNote}`;
+    }
+    case 'fixedTotal':
+      if (a + b === n) return null;
+      if (f.timeCap && a + b < n) return null;
+      return `两边局数之和应为 ${n}${capNote}`;
+    default: throw new Error(`unknown format ${f.kind}`);
+  }
+}
+
+function winnerOf(score) {
+  if (!score || score[0] === score[1]) return null;
+  return score[0] > score[1] ? 0 : 1;
+}
+
+/* ---------- standings ---------- */
+const RANKING_RULE_LABELS = {
+  wins: '胜场 → 净胜局 → 得局',
+  netGames: '净胜局 → 胜场 → 得局',
+  gamesWon: '总得局 → 净胜局 → 胜场',
+};
+
+function computeStandings(players, rounds, rule) {
+  const rows = new Map(players.map((player) => [player.id,
+    { player, rank: 0, played: 0, wins: 0, draws: 0, losses: 0, gamesWon: 0, gamesLost: 0, net: 0 }]));
+  for (const match of rounds.flatMap((r) => r.matches)) {
+    if (!match.score) continue;
+    match.sides.forEach((side, s) => {
+      const own = match.score[s], other = match.score[1 - s];
+      for (const id of side) {
+        const row = rows.get(id);
+        if (!row) continue;
+        row.played++;
+        row.gamesWon += own;
+        row.gamesLost += other;
+        row.net += own - other;
+        if (own > other) row.wins++;
+        else if (own < other) row.losses++;
+        else row.draws++;
+      }
+    });
+  }
+  const winScore = (r) => r.wins + r.draws / 2;
+  const keys = {
+    wins: (r) => [winScore(r), r.net, r.gamesWon],
+    netGames: (r) => [r.net, winScore(r), r.gamesWon],
+    gamesWon: (r) => [r.gamesWon, r.net, winScore(r)],
+  }[rule];
+  const cmp = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; };
+  const sorted = [...rows.values()].sort((a, b) => cmp(keys(b), keys(a)) || a.player.name.localeCompare(b.player.name, 'zh'));
+  sorted.forEach((row, i) => {
+    const prev = sorted[i - 1];
+    row.rank = prev && cmp(keys(prev), keys(row)) === 0 ? prev.rank : i + 1;
+  });
+  return sorted;
+}
+
+/* ---------- playoff ---------- */
+/*
+ * Playoff teams are re-paired so strengths balance (strong seed with weak seed).
+ * Two teams play a final; four teams play semis (team 1 v 2, team 3 v 4), then final and bronze.
+ */
+const PLAYOFF_OPTIONS = {
+  open: [
+    { id: 'top4', label: '前 4 名', need: [4], note: '1、4 名搭档对 2、3 名',
+      teams: ([s]) => [[s[0], s[3]], [s[1], s[2]]] },
+    { id: 'top8', label: '前 8 名', need: [8], note: '半决赛 1+8 对 4+5、2+7 对 3+6，胜者争冠，负者争季军',
+      teams: ([s]) => [[s[0], s[7]], [s[3], s[4]], [s[1], s[6]], [s[2], s[5]]] },
+  ],
+  mixed: [
+    { id: 'top2', label: '男女各前 2 名', need: [2, 2], note: '男 1+女 2 对 男 2+女 1',
+      teams: ([m, w]) => [[m[0], w[1]], [m[1], w[0]]] },
+    { id: 'top4', label: '男女各前 4 名', need: [4, 4], note: '半决赛 男1+女4 对 男4+女1、男2+女3 对 男3+女2，胜者争冠，负者争季军',
+      teams: ([m, w]) => [[m[0], w[3]], [m[3], w[0]], [m[1], w[2]], [m[2], w[1]]] },
+  ],
+};
+
+function playoffMatches(playoff) {
+  const t = playoff.teams;
+  const score = (stage) => playoff.scores[stage] || null;
+  if (t.length === 2) {
+    return [{ stage: 'final', title: '决赛', sides: [t[0], t[1]], score: score('final') }];
+  }
+  const semi1 = [t[0], t[1]];
+  const semi2 = [t[2], t[3]];
+  const w1 = winnerOf(score('semi1')), w2 = winnerOf(score('semi2'));
+  return [
+    { stage: 'semi1', title: '半决赛 A', sides: semi1, score: score('semi1') },
+    { stage: 'semi2', title: '半决赛 B', sides: semi2, score: score('semi2') },
+    { stage: 'final', title: '决赛', sides: [w1 === null ? null : semi1[w1], w2 === null ? null : semi2[w2]], score: score('final') },
+    { stage: 'bronze', title: '季军赛', sides: [w1 === null ? null : semi1[1 - w1], w2 === null ? null : semi2[1 - w2]], score: score('bronze') },
+  ];
+}
+
+function champions(playoff) {
+  const final = playoffMatches(playoff).find((m) => m.stage === 'final');
+  const w = winnerOf(final && final.score);
+  return w === null ? null : final.sides[w];
+}
+
+/* ---------- names ---------- */
+const NUMBERED = /^\d+\s*[.．、):）]\s*/;
+/* "张三-男", "张三 - 女", "张三（男）"; a bare trailing 女 as in "小牛女" is part of the name. */
+const GENDER_MARK = /(?:\s*[-－—_/／]\s*|\s+|\s*[（(【]\s*)(男|女)\s*[)）】]?$/;
+
+/* A pasted WeChat 接龙: optional title / 日期 / 地点 lines, then entries like "3. 张三-男".
+   Entries may also be one per line or separated by , 、 ; and "#" lines are skipped.
+   When some lines are numbered, unnumbered lines are treated as headers rather than names. */
+function parseSignup(text) {
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+  const numbered = lines.some((l) => NUMBERED.test(l));
+  const info = { title: '', month: 0, day: 0, time: '', venue: '', entries: [] };
+  const seen = new Set();
+  for (const line of lines) {
+    const field = line.match(/^(日期|时间|地点|场地)\s*[:：]\s*(.*)$/);
+    if (field) {
+      if (field[1] === '地点' || field[1] === '场地') {
+        info.venue = field[2].trim();
+      } else {
+        const md = field[2].match(/(\d{1,2})\s*月\s*(\d{1,2})\s*[日号]?/);
+        if (md) { info.month = Number(md[1]); info.day = Number(md[2]); }
+        const rest = (md ? field[2].replace(md[0], '') : field[2]).replace(/^[\s,，、]+/, '').trim();
+        if (rest) info.time = rest;
+      }
+      continue;
+    }
+    if (numbered && !NUMBERED.test(line)) {
+      if (!info.title && !info.entries.length) info.title = line;
+      continue;
+    }
+    for (const part of line.replace(NUMBERED, '').split(/[,，、;；]/)) {
+      let name = part.trim().replace(NUMBERED, '').trim();
+      const mark = name.match(GENDER_MARK);
+      if (mark) name = name.slice(0, mark.index).trim();
+      if (name && !seen.has(name)) {
+        seen.add(name);
+        info.entries.push({ name, gender: mark ? (mark[1] === '男' ? 'M' : 'F') : null });
+      }
+    }
+  }
+  return info;
+}
+
+function parseNames(text) {
+  return parseSignup(text).entries.map((e) => e.name);
+}
+
+// ===== LOGIC END =====
+
+/* ---------- state ---------- */
+const STORAGE_KEY = 'aosai-event-v1';
+const state = {
+  event: loadEvent(),
+  tab: 'rounds',
+  roundsTouched: false,
+  courtsTouched: false,
+  draft: null,
+  playoffOption: null,
+};
+if (!state.event) state.tab = 'setup';
+state.roundsTouched = !!state.event;
+state.courtsTouched = !!state.event;
+
+function loadEvent() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? parseEvent(raw) : null;
+  } catch { return null; }
+}
+function parseEvent(raw) {
+  const data = JSON.parse(raw);
+  if (!data || data.version !== 1 || !Array.isArray(data.players) || !Array.isArray(data.rounds)) {
+    throw new Error('这不是本页面导出的赛事文件');
+  }
+  data.mode = data.mode || 'open';
+  data.format.tiebreak = data.format.tiebreak || 5;
+  const p = data.playoff;
+  if (p && !p.teams && p.seeds) {
+    p.teams = PLAYOFF_OPTIONS.open[p.size === 8 ? 1 : 0].teams([p.seeds]);
+  }
+  return data;
+}
+function save() {
+  try {
+    if (state.event) localStorage.setItem(STORAGE_KEY, JSON.stringify(state.event));
+    else localStorage.removeItem(STORAGE_KEY);
+  } catch { toast('浏览器不允许保存，刷新页面后数据会丢失'); }
+}
+
+function createEvent(setup, seed) {
+  const mixed = setup.mode === 'mixed';
+  const men = setup.men.map((name, i) => ({ id: `m${i + 1}`, name, gender: 'M' }));
+  const women = setup.women.map((name, i) => ({ id: `w${i + 1}`, name, gender: 'F' }));
+  const players = mixed ? [...men, ...women] : setup.names.map((name, i) => ({ id: `p${i + 1}`, name }));
+  const ids = (list) => list.map((p) => p.id);
+  return {
+    version: 1,
+    mode: setup.mode,
+    name: setup.name,
+    date: setup.date,
+    place: setup.place,
+    players,
+    courts: setup.courts,
+    courtNames: setup.courtNames,
+    roundCount: setup.roundCount,
+    format: setup.format,
+    rankingRule: setup.rankingRule,
+    seed,
+    rounds: mixed
+      ? generateMixedSchedule(ids(men), ids(women), setup.courts, setup.roundCount, seed)
+      : generateSchedule(ids(players), setup.courts, setup.roundCount, seed),
+    playoff: null,
+  };
+}
+
+/* Mixed events rank men and women separately. */
+function rankingGroups(ev) {
+  if (ev.mode !== 'mixed') return [{ title: '', players: ev.players }];
+  return [
+    { title: '男子排名', players: ev.players.filter((p) => p.gender === 'M') },
+    { title: '女子排名', players: ev.players.filter((p) => p.gender === 'F') },
+  ];
+}
+const groupStandings = (ev) =>
+  rankingGroups(ev).map((g) => ({ ...g, rows: computeStandings(g.players, ev.rounds, ev.rankingRule) }));
+
+function rosterSummary(ev) {
+  if (ev.mode !== 'mixed') return `${ev.players.length} 人`;
+  const count = (g) => ev.players.filter((p) => p.gender === g).length;
+  return `${count('M')} 男 ${count('F')} 女 · 混双轮换`;
+}
+
+const hasAnyScore = (ev) => !!ev && ev.rounds.some((r) => r.matches.some((m) => m.score));
+function progress(ev) {
+  const matches = ev.rounds.flatMap((r) => r.matches);
+  const current = ev.rounds.find((r) => r.matches.some((m) => !m.score));
+  return { done: matches.filter((m) => m.score).length, total: matches.length, currentRound: current ? current.index : null };
+}
+function nameOf(id) {
+  const p = state.event && state.event.players.find((x) => x.id === id);
+  return p ? p.name : '?';
+}
+
+/* ---------- helpers ---------- */
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $ = (sel, root = document) => root.querySelector(sel);
+const today = () => new Date().toLocaleDateString('sv-SE');
+/* "1月3日" in late December means next January. */
+function upcomingDate(month, day) {
+  const now = new Date();
+  const year = now.getFullYear() + (new Date(now.getFullYear(), month - 1, day) < now - 60 * 86400000 ? 1 : 0);
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+let toastTimer;
+function toast(text) {
+  const el = $('#toast');
+  el.textContent = text;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
+}
+
+/* Falls back to execCommand because phones on a LAN address or file:// get no Clipboard API. */
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    return ok;
+  }
+}
+
+/* Venues number their courts ("6、7"); fall back to 1..n when none or too few are given. */
+function courtLabel(ev, court) {
+  return `${(ev.courtNames || [])[court - 1] || court} 号场`;
+}
+function parseCourtNames(text) {
+  return text.split(/[\s,，、;；/]+/).map((x) => x.replace(/号场?$/, '').trim()).filter(Boolean);
+}
+
+function scheduleText(ev) {
+  const lines = [`【${ev.name}】奥赛制对阵表`, [ev.date, ev.place].filter(Boolean).join(' ')];
+  for (const round of ev.rounds) {
+    lines.push('', `第 ${round.index + 1} 轮`);
+    for (const m of round.matches) {
+      const [a, b] = m.sides.map((side) => side.map(nameOf).join('/'));
+      lines.push(`${courtLabel(ev, m.court).replace(' ', '')} ${a} vs ${b}${m.score ? ` ${m.score[0]}:${m.score[1]}` : ''}`);
+    }
+    if (round.resting.length) lines.push(`轮空：${round.resting.map(nameOf).join('、')}`);
+  }
+  return lines.join('\n');
+}
+function standingsText(ev) {
+  const lines = [`【${ev.name}】个人排名`];
+  for (const group of groupStandings(ev)) {
+    if (group.title) lines.push('', group.title);
+    for (const r of group.rows) {
+      const net = r.net > 0 ? `+${r.net}` : `${r.net}`;
+      lines.push(`${r.rank}. ${r.player.name}  ${r.wins}胜${r.draws ? `${r.draws}平` : ''}${r.losses}负  净胜${net}  得${r.gamesWon}局`);
+    }
+  }
+  return lines.join('\n');
+}
+
+/* ---------- render ---------- */
+const TABS = [['setup', '设置'], ['rounds', '对阵'], ['standings', '排名'], ['playoff', '决赛']];
+
+function render() {
+  const ev = state.event;
+  if (!ev) state.tab = 'setup';
+  const meta = ev
+    ? `<p class="masthead__meta">${esc([ev.date, ev.place].filter(Boolean).join(' · '))} · ${rosterSummary(ev)} · ${ev.courts} 片场 · ${ev.rounds.length} 轮 · ${esc(describeFormat(ev.format))}</p>`
+    : '';
+  $('#app').innerHTML = `
+    <header class="masthead">
+      <div class="masthead__inner">
+        <p class="masthead__eyebrow">奥赛制 · 轮换搭档双打</p>
+        <h1 class="masthead__title">${esc(ev ? ev.name : '新建一场奥赛制')}</h1>
+        ${meta}
+      </div>
+    </header>
+    <nav class="tabs" aria-label="页面"><div class="tabs__inner">
+      ${TABS.map(([id, label]) => `<button type="button" class="tab" data-tab="${id}"
+        ${state.tab === id ? 'aria-current="page"' : ''} ${!ev && id !== 'setup' ? 'disabled' : ''}>${label}</button>`).join('')}
+    </div></nav>
+    <main id="main">${renderTab()}</main>`;
+  if (state.tab === 'setup') updateSetupHint();
+  if (state.tab === 'rounds') refreshRoundsChrome();
+  decorateAllCards();
+}
+
+function renderTab() {
+  switch (state.tab) {
+    case 'setup': return renderSetup();
+    case 'rounds': return renderRounds();
+    case 'standings': return renderStandings();
+    case 'playoff': return renderPlayoff();
+    default: throw new Error(`unknown tab ${state.tab}`);
+  }
+}
+
+function courtCard({ kind, id, label, ariaLabel = label, sides, score, requireWinner }) {
+  const ready = sides[0] && sides[1];
+  const side = (s) => {
+    const pair = sides[s];
+    const names = pair
+      ? pair.map((pid) => `<span class="court__name">${esc(nameOf(pid))}</span>`).join('')
+      : '<span class="court__name court__name--tbd">待定</span>';
+    return `<div class="court__side" data-side="${s}">${names}</div>`;
+  };
+  const val = (s) => (score ? score[s] : '');
+  return `
+    <article class="court" data-kind="${kind}" data-id="${id}" data-require="${requireWinner ? 1 : 0}" aria-label="${esc(ariaLabel)}">
+      <svg class="court__lines" viewBox="0 0 2377 1097" preserveAspectRatio="none" aria-hidden="true">
+        <g fill="none" stroke="currentColor">
+          <rect x="0" y="0" width="2377" height="1097" />
+          <line x1="0" y1="137" x2="2377" y2="137" />
+          <line x1="0" y1="960" x2="2377" y2="960" />
+          <line x1="548" y1="137" x2="548" y2="960" />
+          <line x1="1829" y1="137" x2="1829" y2="960" />
+          <line x1="548" y1="548.5" x2="1829" y2="548.5" />
+          <line class="net" x1="1188.5" y1="-40" x2="1188.5" y2="1137" />
+        </g>
+      </svg>
+      <span class="court__label">${esc(label)}</span>
+      ${side(0)}
+      <div class="court__score">
+        <input data-score="0" inputmode="numeric" autocomplete="off" placeholder="–" aria-label="${esc(ariaLabel)} 左侧局数" value="${val(0)}" ${ready ? '' : 'disabled'} />
+        <input data-score="1" inputmode="numeric" autocomplete="off" placeholder="–" aria-label="${esc(ariaLabel)} 右侧局数" value="${val(1)}" ${ready ? '' : 'disabled'} />
+      </div>
+      ${side(1)}
+      <p class="court__problem" role="status" hidden></p>
+    </article>`;
+}
+
+/* Winner marker and score warning, updated in place so typing keeps focus. */
+function decorateCard(card, score, format) {
+  const winner = winnerOf(score);
+  card.querySelectorAll('.court__side').forEach((el) => {
+    const s = Number(el.dataset.side);
+    el.classList.toggle('court__side--won', winner === s);
+    el.classList.toggle('court__side--lost', winner !== null && winner !== s);
+  });
+  let problem = null;
+  if (score) {
+    problem = card.dataset.require === '1' && winner === null ? '这一场需要分出胜负' : scoreProblem(format, score);
+  }
+  const p = card.querySelector('.court__problem');
+  p.hidden = !problem;
+  p.textContent = problem || '';
+}
+
+function decorateAllCards() {
+  const ev = state.event;
+  if (!ev) return;
+  document.querySelectorAll('.court').forEach((card) => decorateCard(card, cardScore(card), ev.format));
+}
+
+function cardScore(card) {
+  const ev = state.event;
+  if (card.dataset.kind === 'group') {
+    const match = ev.rounds.flatMap((r) => r.matches).find((m) => m.id === card.dataset.id);
+    return match ? match.score : null;
+  }
+  return (ev.playoff && ev.playoff.scores[card.dataset.id]) || null;
+}
+
+/* ---------- setup view ---------- */
+/* The form's raw values; kept across re-renders when switching mode. */
+function draftFromEvent(ev) {
+  if (!ev) {
+    return { name: '高高兴兴奥赛制', date: today(), place: '', mode: 'open', namesText: '', menText: '', womenText: '',
+      courts: 2, courtNamesText: '', rounds: 7, formatKind: 'firstTo', games: 4, tiebreak: 5, timeCap: '', rule: 'wins' };
+  }
+  const mixed = ev.mode === 'mixed';
+  const list = (gender) => ev.players.filter((p) => p.gender === gender).map((p) => p.name).join('\n');
+  return {
+    name: ev.name, date: ev.date, place: ev.place || '', mode: ev.mode,
+    namesText: mixed ? '' : ev.players.map((p) => p.name).join('\n'),
+    menText: mixed ? list('M') : '', womenText: mixed ? list('F') : '',
+    courts: ev.courts, courtNamesText: (ev.courtNames || []).join('、'), rounds: ev.roundCount, formatKind: ev.format.kind, games: ev.format.games, tiebreak: ev.format.tiebreak, timeCap: ev.format.timeCap || '', rule: ev.rankingRule,
+  };
+}
+
+function readDraft() {
+  const prev = state.draft || draftFromEvent(state.event);
+  const val = (sel, fallback) => { const el = $(sel); return el ? el.value : fallback; };
+  const checked = (name, fallback) => { const el = $(`input[name="${name}"]:checked`); return el ? el.value : fallback; };
+  return {
+    name: val('#f-name', prev.name), date: val('#f-date', prev.date), place: val('#f-place', prev.place), mode: checked('f-mode', prev.mode),
+    namesText: val('#f-names', prev.namesText), menText: val('#f-men', prev.menText), womenText: val('#f-women', prev.womenText),
+    courts: val('#f-courts', prev.courts), courtNamesText: val('#f-court-names', prev.courtNamesText), rounds: val('#f-rounds', prev.rounds),
+    formatKind: val('#f-format-kind', prev.formatKind), games: val('#f-format-games', prev.games),
+    tiebreak: val('#f-tiebreak', prev.tiebreak), timeCap: val('#f-time-cap', prev.timeCap), rule: checked('f-rule', prev.rule),
+  };
+}
+
+function renderSetup() {
+  const ev = state.event;
+  const d = state.draft || draftFromEvent(ev);
+  const mixed = d.mode === 'mixed';
+  const nameBox = (id, label, text, placeholder) => `
+    <label class="field"><span>${label}</span>
+      <textarea id="${id}" rows="7" placeholder="${placeholder}">${esc(text)}</textarea>
+    </label>`;
+  return `
+  <form id="setup" autocomplete="off">
+    <section class="panel">
+      <h2>赛事</h2>
+      <div class="row">
+        <label class="field"><span>名称</span><input id="f-name" value="${esc(d.name)}" required /></label>
+        <label class="field field--narrow" style="flex-basis:160px"><span>日期</span><input id="f-date" type="date" value="${esc(d.date)}" /></label>
+      </div>
+      <label class="field"><span>时间地点（选填）</span><input id="f-place" value="${esc(d.place)}" placeholder="下午 2-5 点 · 华碧室内场" /></label>
+      <fieldset class="radios">
+        <legend>搭档方式</legend>
+        <div class="radios__row">
+          <label><input type="radio" name="f-mode" value="open" ${mixed ? '' : 'checked'} />不分性别</label>
+          <label><input type="radio" name="f-mode" value="mixed" ${mixed ? 'checked' : ''} />混双轮换（一男一女搭档）</label>
+        </div>
+      </fieldset>
+    </section>
+
+    <section class="panel">
+      <h2>参赛名单 <span class="count" id="name-count"></span></h2>
+      ${mixed
+        ? `<div class="row row--top">
+             <div class="field">${nameBox('f-men', '男选手（可粘贴接龙）', d.menText, '1. 张伟&#10;2. 王强&#10;…')}<ul class="chips" id="men-chips"></ul></div>
+             <div class="field">${nameBox('f-women', '女选手（可粘贴接龙）', d.womenText, '1. 李娜&#10;2. 陈静&#10;…')}<ul class="chips" id="women-chips"></ul></div>
+           </div>`
+        : `${nameBox('f-names', '每行一个名字，可直接粘贴微信接龙', d.namesText, '1. 张三&#10;2. 李四&#10;3. 王五&#10;…')}
+           <ul class="chips" id="name-chips" aria-label="已识别的名字"></ul>`}
+    </section>
+
+    <section class="panel">
+      <h2>场地与轮数</h2>
+      <div class="row">
+        <label class="field field--narrow"><span>场地数</span><input id="f-courts" type="number" min="1" max="12" value="${esc(d.courts)}" /></label>
+        <label class="field field--narrow" style="flex-basis:150px"><span>场地编号（选填）</span><input id="f-court-names" value="${esc(d.courtNamesText)}" placeholder="如 6、7" /></label>
+        <label class="field field--narrow"><span>轮数</span><input id="f-rounds" type="number" min="1" max="60" value="${esc(d.rounds)}" /></label>
+        <button type="button" class="btn btn--link" data-action="use-recommended" id="use-recommended" hidden></button>
+      </div>
+      <p class="hint" id="rotation-hint"></p>
+    </section>
+
+    <section class="panel">
+      <h2>局制与排名</h2>
+      <div class="row">
+        <label class="field"><span>局制</span>
+          <select id="f-format-kind">
+            ${FORMAT_KINDS.map((f) => `<option value="${f.kind}" ${f.kind === d.formatKind ? 'selected' : ''}>${f.label}</option>`).join('')}
+          </select>
+        </label>
+        <label class="field field--narrow"><span>N（局）</span><input id="f-format-games" type="number" min="2" max="20" value="${esc(d.games)}" /></label>
+        <label class="field field--narrow" style="flex-basis:120px"><span>平局抢分</span>
+          <select id="f-tiebreak">
+            ${Object.keys(TIEBREAKS).map((k) => `<option value="${k}" ${Number(k) === Number(d.tiebreak) ? 'selected' : ''}>${k === '5' ? '抢五' : '抢七'}</option>`).join('')}
+          </select>
+        </label>
+        <label class="field field--narrow" style="flex-basis:130px"><span>每轮限时（分钟）</span><input id="f-time-cap" type="number" min="0" max="120" placeholder="不限" value="${esc(d.timeCap)}" /></label>
+      </div>
+      <p class="hint" id="format-hint"></p>
+      <fieldset class="radios">
+        <legend>个人排名依据${mixed ? '（男女分开排名）' : ''}</legend>
+        ${Object.entries(RANKING_RULE_LABELS).map(([k, label]) => `
+          <label><input type="radio" name="f-rule" value="${k}" ${k === d.rule ? 'checked' : ''} />${label}</label>`).join('')}
+      </fieldset>
+    </section>
+
+    <div class="actions">
+      <button type="submit" class="btn btn--primary" id="submit-setup"></button>
+      <button type="button" class="btn" data-action="reshuffle" id="reshuffle" hidden>重新抽签</button>
+    </div>
+
+    <section class="panel panel--quiet">
+      <h2>数据</h2>
+      <p class="hint">比分自动保存在这台设备的浏览器里。换设备前先导出，再在另一台设备上导入。</p>
+      <div class="actions">
+        <button type="button" class="btn" data-action="export" ${ev ? '' : 'disabled'}>导出赛事文件</button>
+        <button type="button" class="btn" data-action="import">导入赛事文件</button>
+        <button type="button" class="btn btn--danger" data-action="clear" ${ev ? '' : 'disabled'}>清空赛事</button>
+        <input type="file" id="import-file" accept="application/json,.json" hidden />
+      </div>
+    </section>
+  </form>`;
+}
+
+function readSetup() {
+  const d = readDraft();
+  const mixed = d.mode === 'mixed';
+  const names = mixed ? [] : parseNames(d.namesText);
+  const men = mixed ? parseNames(d.menText) : [];
+  const women = mixed ? parseNames(d.womenText) : [];
+  const courts = Math.max(1, Number(d.courts) || 1);
+  const recommended = mixed ? mixedCycleRounds(men.length, women.length, courts) : fullCycleRounds(names.length, courts);
+  return {
+    name: d.name.trim() || '奥赛制',
+    date: d.date,
+    place: d.place.trim(),
+    mode: d.mode,
+    names, men, women,
+    enough: mixed ? men.length >= 2 && women.length >= 2 : names.length >= 4,
+    courts,
+    courtNames: parseCourtNames(d.courtNamesText),
+    roundCount: state.roundsTouched ? Math.max(1, Number(d.rounds) || 1) : recommended,
+    recommended,
+    format: { kind: d.formatKind, games: Math.max(2, Number(d.games) || 4), tiebreak: Number(d.tiebreak) || 5, timeCap: Math.max(0, Math.round(Number(d.timeCap) || 0)) },
+    rankingRule: d.rule,
+  };
+}
+
+function rosterKey(s) {
+  return s.mode === 'mixed'
+    ? [...s.men.map((x) => `M:${x}`), ...s.women.map((x) => `F:${x}`)].join('\n')
+    : s.names.map((x) => `_:${x}`).join('\n');
+}
+
+function sameRoster(ev, s) {
+  return !!ev && ev.mode === s.mode && ev.courts === s.courts && ev.roundCount === s.roundCount &&
+    ev.players.map((p) => `${p.gender || '_'}:${p.name}`).join('\n') === rosterKey(s);
+}
+
+function updateSetupHint() {
+  const mixed = readDraft().mode === 'mixed';
+  if (!state.courtsTouched) {
+    const d = readDraft();
+    const courts = mixed
+      ? Math.floor(Math.min(parseNames(d.menText).length, parseNames(d.womenText).length) / 2)
+      : Math.floor(parseNames(d.namesText).length / 4);
+    if (courts >= 1) $('#f-courts').value = courts;
+  }
+  const s = readSetup();
+  if (!state.roundsTouched && s.recommended > 0) $('#f-rounds').value = s.recommended;
+  const chips = (list) => list.map((x) => `<li>${esc(x)}</li>`).join('');
+  if (mixed) {
+    $('#name-count').textContent = `${s.men.length} 男 ${s.women.length} 女`;
+    $('#men-chips').innerHTML = chips(s.men);
+    $('#women-chips').innerHTML = chips(s.women);
+  } else {
+    $('#name-count').textContent = `${s.names.length} 人`;
+    $('#name-chips').innerHTML = chips(s.names);
+  }
+  $('#format-hint').textContent = describeFormat(s.format);
+  $('#f-tiebreak').disabled = s.format.kind === 'fixedTotal';
+  $('#rotation-hint').textContent = mixed
+    ? mixedRotationHint(s.men.length, s.women.length, s.courts, s.roundCount)
+    : rotationHint(s.names.length, s.courts, s.roundCount);
+
+  const rec = $('#use-recommended');
+  rec.hidden = !(state.roundsTouched && s.recommended > 0 && s.roundCount !== s.recommended);
+  rec.textContent = `用推荐的 ${s.recommended} 轮`;
+
+  const same = sameRoster(state.event, s);
+  const submit = $('#submit-setup');
+  submit.textContent = same ? '保存修改' : state.event ? '重新生成对阵' : '生成对阵';
+  submit.disabled = !s.enough;
+  $('#reshuffle').hidden = !same;
+}
+
+const playsText = (x) => (Number.isInteger(x) ? `${x}` : `${Math.floor(x)}–${Math.ceil(x)}`);
+
+function rotationHint(n, courts, rounds) {
+  if (n < 4) return '至少需要 4 人。';
+  const m = matchesPerRound(n, courts);
+  const resting = n - 4 * m;
+  const cycle = fullCycleRounds(n, courts);
+  const head = `每轮 ${m} 场，${4 * m} 人上场${resting ? `、${resting} 人轮空` : ''}，每人约打 ${playsText((rounds * 4 * m) / n)} 场。`;
+  if (hasPerfectRotation(n, courts)) {
+    const opp = hasBalancedOpponents(n, courts) ? '，任意两人隔网交手两次' : '';
+    if (rounds === cycle) return `${head}打满 ${cycle} 轮：任意两人恰好搭档一次${opp}。`;
+    if (rounds < cycle) return `${head}打满 ${cycle} 轮才能让每两人都搭档一次；当前轮数内不会重复搭档。`;
+    return `${head}超过 ${cycle} 轮后会开始出现重复搭档。`;
+  }
+  if (courts < Math.floor(n / 4)) return `${head}场地不够所有人同时上场，系统会让大家轮流休息，并尽量避免重复搭档。`;
+  return `${head}${n} 人无法做到每两人恰好搭档一次（需要 4 的倍数或 4 的倍数加 1 人），系统会尽量避免重复搭档。`;
+}
+
+function mixedRotationHint(a, b, courts, rounds) {
+  if (a < 2 || b < 2) return '混双至少需要 2 男 2 女。';
+  const m = mixedMatchesPerRound(a, b, courts);
+  const cycle = mixedCycleRounds(a, b, courts);
+  const rest = [a - 2 * m && `${a - 2 * m} 男`, b - 2 * m && `${b - 2 * m} 女`].filter(Boolean).join(' ');
+  const head = `每轮 ${m} 场，${2 * m} 男 ${2 * m} 女上场${rest ? `、${rest}轮空` : ''}；男士每人约打 ${playsText((rounds * 2 * m) / a)} 场，女士约打 ${playsText((rounds * 2 * m) / b)} 场。`;
+  if (hasPerfectMixed(a, b, courts)) {
+    if (rounds === cycle) return `${head}打满 ${cycle} 轮：每位男士与每位女士恰好搭档一次。`;
+    if (rounds < cycle) return `${head}打满 ${cycle} 轮才能让每位男士和每位女士都搭档一次；当前轮数内不会重复搭档。`;
+    return `${head}超过 ${cycle} 轮后会开始出现重复搭档。`;
+  }
+  const why = a !== b ? `男女人数不同，多出的${a > b ? '男' : '女'}士轮流休息。` : '';
+  return `${head}${why}约 ${cycle} 轮能让每位男士和每位女士大致都搭档一次，系统会尽量避免重复搭档。`;
+}
+
+function submitSetup() {
+  const s = readSetup();
+  if (!s.enough) return;
+  if (sameRoster(state.event, s)) {
+    Object.assign(state.event, { name: s.name, date: s.date, place: s.place, courtNames: s.courtNames, format: s.format, rankingRule: s.rankingRule });
+    state.draft = null;
+    save();
+    render();
+    toast('已保存');
+    return;
+  }
+  schedule(s);
+}
+
+/* A pasted 接龙 whose entries all carry 男/女 fills both mixed lists, plus title, date and place when present. */
+function absorbSignup(box) {
+  const signup = parseSignup(box.value);
+  const { entries } = signup;
+  if (!entries.length || entries.some((e) => !e.gender)) return false;
+  const own = { 'f-men': 'M', 'f-women': 'F' }[box.id];
+  const hasHeader = signup.title || signup.month || signup.venue || signup.time;
+  if (own && !hasHeader && entries.every((e) => e.gender === own)) return false;
+  const d = readDraft();
+  const pick = (g) => entries.filter((e) => e.gender === g).map((e) => e.name);
+  const fullRoster = pick('M').length > 0 && pick('F').length > 0;
+  const keep = (text, g) => (own && own !== g && !fullRoster ? parseNames(text) : []);
+  const men = [...new Set([...keep(d.menText, 'M'), ...pick('M')])];
+  const women = [...new Set([...keep(d.womenText, 'F'), ...pick('F')])];
+  Object.assign(d, { mode: 'mixed', menText: men.join('\n'), womenText: women.join('\n') });
+  if (signup.title) d.name = signup.title;
+  if (signup.month) d.date = upcomingDate(signup.month, signup.day);
+  const place = [signup.time, signup.venue].filter(Boolean).join(' · ');
+  if (place) d.place = place;
+  state.draft = d;
+  state.roundsTouched = false;
+  state.courtsTouched = false;
+  render();
+  toast(`已识别 ${men.length} 男 ${women.length} 女，按混双轮换排`);
+  return true;
+}
+
+function schedule(s) {
+  if (hasAnyScore(state.event) && !confirm('重新生成对阵会清空已录入的比分和决赛，确定吗？')) return;
+  state.event = createEvent(s, randomSeed());
+  state.draft = null;
+  state.roundsTouched = true;
+  state.courtsTouched = true;
+  state.tab = 'rounds';
+  save();
+  render();
+  window.scrollTo(0, 0);
+}
+
+/* ---------- rounds view ---------- */
+function renderRounds() {
+  const ev = state.event;
+  return `
+    <div class="toolbar">
+      <div class="meter" id="meter"></div>
+      <div class="actions">
+        <a class="btn" id="jump" href="#" hidden></a>
+        <button type="button" class="btn" data-action="copy-schedule">复制对阵表</button>
+      </div>
+    </div>
+    ${ev.rounds.map((round) => `
+      <section class="round" id="round-${round.index + 1}" data-round="${round.index}">
+        <header class="round__head">
+          <h2><span>第</span><span class="round__num">${round.index + 1}</span><span>轮</span></h2>
+          <span class="round__status"></span>
+          ${round.resting.length ? `<span class="round__rest">轮空：${esc(round.resting.map(nameOf).join('、'))}</span>` : ''}
+        </header>
+        <div class="courts">
+          ${round.matches.map((m) => courtCard({ kind: 'group', id: m.id, label: courtLabel(ev, m.court), ariaLabel: `第 ${round.index + 1} 轮 ${courtLabel(ev, m.court)}`, sides: m.sides, score: m.score })).join('')}
+        </div>
+      </section>`).join('')}`;
+}
+
+function refreshRoundsChrome() {
+  const ev = state.event;
+  const { done, total, currentRound } = progress(ev);
+  $('#meter').innerHTML = `
+    <span class="meter__num">${done}<small>/${total}</small></span>
+    <span class="meter__label">场已录入</span>
+    <span class="meter__bar"><span style="width:${total ? (done / total) * 100 : 0}%"></span></span>`;
+  const jump = $('#jump');
+  jump.hidden = currentRound === null;
+  if (currentRound !== null) {
+    jump.href = `#round-${currentRound + 1}`;
+    jump.textContent = `跳到第 ${currentRound + 1} 轮`;
+  }
+  document.querySelectorAll('.round').forEach((section) => {
+    const round = ev.rounds[Number(section.dataset.round)];
+    const finished = round.matches.every((m) => m.score);
+    const current = round.index === currentRound;
+    section.classList.toggle('round--done', finished);
+    section.classList.toggle('round--current', current);
+    section.querySelector('.round__status').textContent = finished ? '已完成' : current ? '进行中' : '未开始';
+  });
+}
+
+/* ---------- standings view ---------- */
+/* How many players per ranking group reach the playoff (dashed line in the table). */
+function playoffCut(ev) {
+  const mixed = ev.mode === 'mixed';
+  if (ev.playoff) return mixed ? ev.playoff.teams.length : ev.playoff.teams.length * 2;
+  return mixed ? 2 : 4;
+}
+
+function renderStandings() {
+  const ev = state.event;
+  const { done, total } = progress(ev);
+  const cut = playoffCut(ev);
+  const table = ({ title, rows }) => `
+    ${title ? `<h2 class="group-title">${title}</h2>` : ''}
+    <table class="table">
+      <thead><tr>
+        <th scope="col" class="rank">名次</th><th scope="col">选手</th>
+        <th scope="col" class="num">场</th><th scope="col" class="num">胜-负</th>
+        <th scope="col" class="num">净胜局</th><th scope="col" class="num">得局</th>
+      </tr></thead>
+      <tbody>
+        ${rows.map((r, i) => `
+          <tr class="${rows.length > cut && i === cut - 1 ? 'cut' : ''}">
+            <td class="rank">${r.rank}</td>
+            <th scope="row">${esc(r.player.name)}</th>
+            <td class="num">${r.played}</td>
+            <td class="num">${r.wins}-${r.losses}${r.draws ? ` <small>平${r.draws}</small>` : ''}</td>
+            <td class="num ${r.net > 0 ? 'pos' : r.net < 0 ? 'neg' : ''}">${r.net > 0 ? `+${r.net}` : r.net}</td>
+            <td class="num">${r.gamesWon}</td>
+          </tr>`).join('')}
+      </tbody>
+    </table>`;
+  return `
+    <div class="toolbar">
+      <p class="hint" style="margin:0">${done < total ? `已录入 ${done}/${total} 场，排名随比分实时更新。` : '小组循环已全部结束。'}
+        排名依据：${RANKING_RULE_LABELS[ev.rankingRule]}。</p>
+      <div class="actions"><button type="button" class="btn" data-action="copy-standings">复制排名</button></div>
+    </div>
+    ${groupStandings(ev).map(table).join('')}
+    <p class="hint">虚线以上${ev.mode === 'mixed' ? `男女各 ${cut} 人` : ` ${cut} 人`}进入决赛阶段。</p>`;
+}
+
+/* ---------- playoff view ---------- */
+function playoffChoice(ev) {
+  const groups = groupStandings(ev);
+  const options = PLAYOFF_OPTIONS[ev.mode].map((o) => ({
+    ...o,
+    available: o.need.every((k, i) => groups[i].rows.length >= k),
+  }));
+  const chosen = options.find((o) => o.id === state.playoffOption && o.available) || options.find((o) => o.available) || options[0];
+  const seeds = groups.map((g, i) => g.rows.slice(0, chosen.need[i]).map((r) => r.player.id));
+  return { groups, options, chosen, seeds };
+}
+
+function renderPlayoff() {
+  const ev = state.event;
+  if (!ev.playoff) {
+    const { groups, options, chosen, seeds } = playoffChoice(ev);
+    const { done, total } = progress(ev);
+    return `
+      <section class="panel">
+        <h2>决赛阶段</h2>
+        <p class="hint">按个人排名取人，强弱搭配重新组队：${chosen.note}。</p>
+        ${done < total ? `<p class="warn">小组循环还有 ${total - done} 场没录比分，现在生成会按当前排名取人。</p>` : ''}
+        <fieldset class="radios">
+          <legend>晋级人数</legend>
+          <div class="radios__row">
+            ${options.map((o) => `<label><input type="radio" name="playoff-option" value="${o.id}" ${o.id === chosen.id ? 'checked' : ''} ${o.available ? '' : 'disabled'} />${o.label}</label>`).join('')}
+          </div>
+        </fieldset>
+        <div class="row row--top">
+          ${groups.map((g, i) => `
+            <div class="field">
+              ${g.title ? `<span>${g.title.replace('排名', '')}</span>` : ''}
+              <ol class="seeds">${seeds[i].map((id) => `<li>${esc(nameOf(id))}</li>`).join('')}</ol>
+            </div>`).join('')}
+        </div>
+        <div class="actions">
+          <button type="button" class="btn btn--primary" data-action="start-playoff" ${chosen.available ? '' : 'disabled'}>按当前排名生成决赛</button>
+        </div>
+      </section>`;
+  }
+  const winners = champions(ev.playoff);
+  return `
+    ${winners ? `<section class="champions" aria-live="polite"><span class="champions__tag">冠军</span><span class="champions__names">${esc(winners.map(nameOf).join(' / '))}</span></section>` : ''}
+    <div class="courts">
+      ${playoffMatches(ev.playoff).map((m) => courtCard({ kind: 'playoff', id: m.stage, label: m.title, sides: m.sides, score: m.score, requireWinner: true })).join('')}
+    </div>
+    <div class="actions">
+      <button type="button" class="btn btn--danger" data-action="clear-playoff">取消决赛阶段</button>
+    </div>`;
+}
+
+/* ---------- score entry ---------- */
+function onScoreInput(input) {
+  input.value = input.value.replace(/\D/g, '').slice(0, 2);
+  const card = input.closest('.court');
+  const [a, b] = [...card.querySelectorAll('input[data-score]')].map((el) => el.value);
+  let score;
+  if (a === '' && b === '') score = null;
+  else if (a !== '' && b !== '') score = [Number(a), Number(b)];
+  else return;
+
+  const ev = state.event;
+  if (card.dataset.kind === 'group') {
+    const match = ev.rounds.flatMap((r) => r.matches).find((m) => m.id === card.dataset.id);
+    match.score = score;
+    save();
+    decorateCard(card, score, ev.format);
+    refreshRoundsChrome();
+    return;
+  }
+
+  const stage = card.dataset.id;
+  const snapshot = () => JSON.stringify([playoffMatches(ev.playoff).map((m) => [m.sides, m.score]), champions(ev.playoff)]);
+  const finalists = () => JSON.stringify(playoffMatches(ev.playoff).slice(2).map((m) => m.sides));
+  const before = snapshot();
+  const finalistsBefore = finalists();
+  if (score) ev.playoff.scores[stage] = score;
+  else delete ev.playoff.scores[stage];
+  if (finalists() !== finalistsBefore) {
+    // Different semi winners means a different final; old final/bronze results no longer apply.
+    delete ev.playoff.scores.final;
+    delete ev.playoff.scores.bronze;
+  }
+  save();
+  if (snapshot() === before) return decorateCard(card, score, ev.format);
+  // Finalists or champions changed: redraw the bracket, keeping the cursor where it was.
+  const focus = input.getAttribute('aria-label');
+  $('#main').innerHTML = renderPlayoff();
+  decorateAllCards();
+  const again = document.querySelector(`input[aria-label="${CSS.escape(focus)}"]`);
+  if (again) { again.focus(); again.setSelectionRange(again.value.length, again.value.length); }
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', async (e) => {
+  const tab = e.target.closest('[data-tab]');
+  if (tab) {
+    state.tab = tab.dataset.tab;
+    render();
+    return;
+  }
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  const ev = state.event;
+  switch (btn.dataset.action) {
+    case 'use-recommended':
+      state.roundsTouched = false;
+      updateSetupHint();
+      break;
+    case 'reshuffle':
+      schedule(readSetup());
+      break;
+    case 'export': {
+      const blob = new Blob([JSON.stringify(ev, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${ev.name || '奥赛制'}-${ev.date || ''}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      break;
+    }
+    case 'import':
+      $('#import-file').click();
+      break;
+    case 'clear':
+      if (confirm('清空当前赛事的全部数据？')) {
+        state.event = null;
+        state.draft = null;
+        state.roundsTouched = false;
+        state.courtsTouched = false;
+        save();
+        render();
+      }
+      break;
+    case 'copy-schedule':
+      toast((await copyText(scheduleText(ev))) ? '对阵表已复制，可以直接粘贴到群里' : '复制失败，请截图分享');
+      break;
+    case 'copy-standings':
+      toast((await copyText(standingsText(ev))) ? '排名已复制' : '复制失败，请截图分享');
+      break;
+    case 'start-playoff': {
+      const { chosen, seeds } = playoffChoice(ev);
+      ev.playoff = { option: chosen.id, teams: chosen.teams(seeds), scores: {} };
+      save();
+      render();
+      break;
+    }
+    case 'clear-playoff':
+      if (confirm('取消决赛阶段并清除决赛比分？')) {
+        ev.playoff = null;
+        save();
+        render();
+      }
+      break;
+    default:
+      throw new Error(`unknown action ${btn.dataset.action}`);
+  }
+});
+
+document.addEventListener('submit', (e) => {
+  if (e.target.id === 'setup') {
+    e.preventDefault();
+    submitSetup();
+  }
+});
+
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.matches('input[data-score]')) return onScoreInput(t);
+  if (t.closest('#setup') && t.name !== 'f-mode') {
+    if (['f-names', 'f-men', 'f-women'].includes(t.id) && absorbSignup(t)) return;
+    if (t.id === 'f-rounds') state.roundsTouched = true;
+    if (t.id === 'f-courts') state.courtsTouched = true;
+    updateSetupHint();
+  }
+});
+
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.closest('#setup') && t.type === 'radio' && t.name !== 'f-mode') updateSetupHint();
+  if (t.name === 'playoff-option') {
+    state.playoffOption = t.value;
+    $('#main').innerHTML = renderPlayoff();
+  }
+  if (t.name === 'f-mode') {
+    state.draft = readDraft();
+    state.roundsTouched = false;
+    state.courtsTouched = false;
+    render();
+  }
+  if (t.id === 'import-file' && t.files[0]) {
+    const file = t.files[0];
+    t.value = '';
+    file.text().then((raw) => {
+      try {
+        const imported = parseEvent(raw);
+        if (state.event && !confirm('导入会覆盖当前赛事，确定吗？')) return;
+        state.event = imported;
+        state.draft = null;
+        state.roundsTouched = true;
+        state.courtsTouched = true;
+        state.tab = 'rounds';
+        save();
+        render();
+        toast('已导入');
+      } catch (err) {
+        toast(err instanceof SyntaxError ? '文件内容不是有效的 JSON' : err.message);
+      }
+    });
+  }
+});
+
+document.addEventListener('focusin', (e) => {
+  if (e.target.matches('input[data-score]')) e.target.select();
+});
+
+render();
+</script>
+</body>
+</html>
