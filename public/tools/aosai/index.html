@@ -147,15 +147,52 @@ input[type="radio"] { accent-color: var(--court); width: 18px; height: 18px; }
   .court__score input { width: 40px; }
   .table th, .table td { padding: 8px 6px; }
 }
+/* shared read-only view + share panel */
+.viewer-bar { background: var(--ball); color: var(--ink); font-size: 14px; }
+.viewer-bar__inner { max-width: 980px; margin: 0 auto; padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.viewer-bar__text { flex: 1 1 260px; }
+.share { background: var(--card); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; margin: 0 0 18px; }
+.share__url { width: 100%; font-family: var(--num); font-size: 13px; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 4px; background: #f4f7fa; color: var(--ink); }
+.share .actions { margin: 10px 0 0; }
+.court__score input[readonly] { cursor: default; }
+
+/* saved events */
+.saved { list-style: none; margin: 6px 0 0; padding: 0; border-top: 1px solid var(--rule); }
+.saved li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.saved__info { flex: 1 1 220px; min-width: 0; }
+.saved__name { font-weight: 700; }
+.saved__meta { display: block; font-size: 12px; color: var(--muted); }
+.saved__tag { font-size: 12px; color: var(--court); font-weight: 600; }
+.event-id { font-family: var(--num); letter-spacing: .04em; }
+
+/* print sheet: only rendered into #print right before printing */
+#print { display: none; }
 @media print {
-  .tabs, .toolbar, .actions, .toast { display: none !important; }
+  @page { size: A4; margin: 12mm; }
   body { background: #fff; }
+  body.printing-sheet #app, body.printing-sheet #toast, body.printing-sheet .viewer-bar { display: none !important; }
+  body.printing-sheet #print { display: block; }
+  body:not(.printing-sheet) .tabs, body:not(.printing-sheet) .toolbar, body:not(.printing-sheet) .actions { display: none !important; }
 }
+#print { color: #000; font-size: 10.5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.p-head h1 { margin: 0 0 3pt; font-size: 18pt; }
+.p-head p { margin: 0 0 1pt; font-size: 9.5pt; color: #333; }
+.p-table { width: 100%; border-collapse: collapse; margin-top: 8pt; }
+.p-table th, .p-table td { border: .75pt solid #000; padding: 3.5pt 6pt; text-align: left; }
+.p-table thead th { background: #e8e8e8; font-size: 9pt; }
+.p-table tbody { break-inside: avoid; }
+.p-table tbody th { width: 44pt; white-space: nowrap; text-align: center; }
+.p-court { width: 40pt; white-space: nowrap; }
+.p-score { width: 78pt; text-align: center !important; font-family: var(--num); font-size: 12pt; white-space: nowrap; }
+.p-blank { display: inline-block; width: 22pt; height: 13pt; border-bottom: .75pt solid #000; vertical-align: bottom; }
+.p-rest td { font-size: 9pt; background: #f3f3f3; }
+.p-foot { margin-top: 8pt; font-size: 8.5pt; color: #444; }
 </style>
 </head>
 <body>
 <div id="app"></div>
 <div class="toast" id="toast" role="status" hidden></div>
+<div id="print" aria-hidden="true"></div>
 
 <script>
 'use strict';
@@ -648,7 +685,10 @@ function parseNames(text) {
 // ===== LOGIC END =====
 
 /* ---------- state ---------- */
-const STORAGE_KEY = 'aosai-event-v1';
+/* Each event is one JSON record under its own ID; CURRENT_KEY remembers which one is open. */
+const EVENT_PREFIX = 'aosai:event:';
+const CURRENT_KEY = 'aosai:current';
+const LEGACY_KEY = 'aosai-event-v1';
 const state = {
   event: loadEvent(),
   tab: 'rounds',
@@ -656,6 +696,9 @@ const state = {
   courtsTouched: false,
   draft: null,
   playoffOption: null,
+  readOnly: false,
+  sharedAt: '',
+  share: null,
 };
 if (!state.event) state.tab = 'setup';
 state.roundsTouched = !!state.event;
@@ -663,15 +706,85 @@ state.courtsTouched = !!state.event;
 
 function loadEvent() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const legacy = localStorage.getItem(LEGACY_KEY);
+    if (legacy) {
+      const ev = parseEvent(legacy);
+      localStorage.setItem(EVENT_PREFIX + ev.id, JSON.stringify(ev));
+      localStorage.setItem(CURRENT_KEY, ev.id);
+      localStorage.removeItem(LEGACY_KEY);
+    }
+    const id = localStorage.getItem(CURRENT_KEY);
+    const raw = id && localStorage.getItem(EVENT_PREFIX + id);
     return raw ? parseEvent(raw) : null;
   } catch { return null; }
+}
+
+/* Readable and unique: AOS-<event date>-<4 random chars>, e.g. AOS-20270103-7K3F. */
+function newEventId(date) {
+  const alphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+  const day = (date || new Date().toLocaleDateString('sv-SE')).replaceAll('-', '');
+  for (;;) {
+    const tail = Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => alphabet[b % 32]).join('');
+    const id = `AOS-${day}-${tail}`;
+    if (!localStorage.getItem(EVENT_PREFIX + id)) return id;
+  }
+}
+
+function storedEvents() {
+  const list = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (!key.startsWith(EVENT_PREFIX)) continue;
+    try { list.push(parseEvent(localStorage.getItem(key))); } catch { /* skip unreadable records */ }
+  }
+  return list.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+}
+function removeStoredEvent(id) {
+  localStorage.removeItem(EVENT_PREFIX + id);
+}
+
+/* ---------- share links ---------- */
+/* The event travels in the URL fragment (#id=…&d=…), which browsers never send to the server.
+   d is "z" + base64url(deflate-raw(JSON)), or "j" + base64url(JSON) where CompressionStream is missing. */
+const PUBLIC_URL = 'https://ais.aitennis.top/tools/aosai/';
+
+function toBase64Url(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function fromBase64Url(text) {
+  const bin = atob(text.replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+}
+const pipeBytes = async (bytes, stream) =>
+  new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+
+async function shareLink(ev) {
+  const { updatedAt, ...shared } = ev;
+  const json = new TextEncoder().encode(JSON.stringify({ ...shared, sharedAt: new Date().toISOString() }));
+  const payload = typeof CompressionStream === 'function'
+    ? `z${toBase64Url(await pipeBytes(json, new CompressionStream('deflate-raw')))}`
+    : `j${toBase64Url(json)}`;
+  const base = location.protocol.startsWith('http') ? location.href.split('#')[0] : PUBLIC_URL;
+  return `${base}#id=${encodeURIComponent(ev.id)}&d=${payload}`;
+}
+
+function sharedPayload() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  return params.get('d');
+}
+async function readSharedEvent(payload) {
+  const bytes = fromBase64Url(payload.slice(1));
+  const json = payload[0] === 'z' ? await pipeBytes(bytes, new DecompressionStream('deflate-raw')) : bytes;
+  return parseEvent(new TextDecoder().decode(json));
 }
 function parseEvent(raw) {
   const data = JSON.parse(raw);
   if (!data || data.version !== 1 || !Array.isArray(data.players) || !Array.isArray(data.rounds)) {
     throw new Error('这不是本页面导出的赛事文件');
   }
+  data.id = data.id || newEventId(data.date);
   data.mode = data.mode || 'open';
   data.format.tiebreak = data.format.tiebreak || 5;
   const p = data.playoff;
@@ -681,9 +794,16 @@ function parseEvent(raw) {
   return data;
 }
 function save() {
+  if (state.readOnly) return;
   try {
-    if (state.event) localStorage.setItem(STORAGE_KEY, JSON.stringify(state.event));
-    else localStorage.removeItem(STORAGE_KEY);
+    const ev = state.event;
+    if (ev) {
+      ev.updatedAt = new Date().toISOString();
+      localStorage.setItem(EVENT_PREFIX + ev.id, JSON.stringify(ev));
+      localStorage.setItem(CURRENT_KEY, ev.id);
+    } else {
+      localStorage.removeItem(CURRENT_KEY);
+    }
   } catch { toast('浏览器不允许保存，刷新页面后数据会丢失'); }
 }
 
@@ -695,6 +815,8 @@ function createEvent(setup, seed) {
   const ids = (list) => list.map((p) => p.id);
   return {
     version: 1,
+    id: newEventId(setup.date),
+    createdAt: new Date().toISOString(),
     mode: setup.mode,
     name: setup.name,
     date: setup.date,
@@ -786,6 +908,38 @@ function parseCourtNames(text) {
   return text.split(/[\s,，、;；/]+/).map((x) => x.replace(/号场?$/, '').trim()).filter(Boolean);
 }
 
+function printSheet(ev) {
+  const team = (side) => esc(side.map(nameOf).join(' / '));
+  const score = (m) => (m.score
+    ? `${m.score[0]} : ${m.score[1]}`
+    : '<span class="p-blank"></span> : <span class="p-blank"></span>');
+  const rounds = ev.rounds.map((round) => {
+    const span = round.matches.length + (round.resting.length ? 1 : 0);
+    return `<tbody>
+      ${round.matches.map((m, i) => `<tr>
+        ${i === 0 ? `<th rowspan="${span}">第 ${round.index + 1} 轮</th>` : ''}
+        <td class="p-court">${esc(courtLabel(ev, m.court))}</td>
+        <td>${team(m.sides[0])}</td>
+        <td class="p-score">${score(m)}</td>
+        <td>${team(m.sides[1])}</td>
+      </tr>`).join('')}
+      ${round.resting.length ? `<tr class="p-rest"><td colspan="4">轮空：${esc(round.resting.map(nameOf).join('、'))}</td></tr>` : ''}
+    </tbody>`;
+  }).join('');
+  return `
+    <header class="p-head">
+      <h1>${esc(ev.name)}</h1>
+      ${ev.date || ev.place ? `<p>${esc([ev.date, ev.place].filter(Boolean).join(' · '))}</p>` : ''}
+      <p>${rosterSummary(ev)} · ${ev.courts} 片场 · ${ev.rounds.length} 轮 · ${esc(describeFormat(ev.format))}</p>
+      <p>比赛 ID：<span class="event-id">${esc(ev.id)}</span></p>
+    </header>
+    <table class="p-table">
+      <thead><tr><th>轮次</th><th>场地</th><th>组合</th><th class="p-score">比分</th><th>组合</th></tr></thead>
+      ${rounds}
+    </table>
+    <p class="p-foot">排名依据：${RANKING_RULE_LABELS[ev.rankingRule]}${ev.mode === 'mixed' ? '（男女分开排名）' : ''}</p>`;
+}
+
 function scheduleText(ev) {
   const lines = [`【${ev.name}】奥赛制对阵表`, [ev.date, ev.place].filter(Boolean).join(' ')];
   for (const round of ev.rounds) {
@@ -810,6 +964,12 @@ function standingsText(ev) {
   return lines.join('\n');
 }
 
+function formatTime(iso) {
+  if (!iso) return '分享时';
+  const d = new Date(iso);
+  return `${d.getMonth() + 1}月${d.getDate()}日 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
 /* ---------- render ---------- */
 const TABS = [['setup', '设置'], ['rounds', '对阵'], ['standings', '排名'], ['playoff', '决赛']];
 
@@ -822,13 +982,17 @@ function render() {
   $('#app').innerHTML = `
     <header class="masthead">
       <div class="masthead__inner">
-        <p class="masthead__eyebrow">奥赛制 · 轮换搭档双打</p>
+        <p class="masthead__eyebrow">奥赛制 · 轮换搭档双打${ev ? ` · <span class="event-id">${esc(ev.id)}</span>` : ''}</p>
         <h1 class="masthead__title">${esc(ev ? ev.name : '新建一场奥赛制')}</h1>
         ${meta}
       </div>
     </header>
+    ${state.readOnly ? `<div class="viewer-bar"><div class="viewer-bar__inner">
+      <span class="viewer-bar__text">只读查看 · 比分截至 ${esc(formatTime(state.sharedAt))}。比分更新后请向组织者要新链接。</span>
+      <button type="button" class="btn" data-action="save-shared">保存到本机（可录分）</button>
+    </div></div>` : ''}
     <nav class="tabs" aria-label="页面"><div class="tabs__inner">
-      ${TABS.map(([id, label]) => `<button type="button" class="tab" data-tab="${id}"
+      ${TABS.filter(([id]) => !(state.readOnly && id === 'setup')).map(([id, label]) => `<button type="button" class="tab" data-tab="${id}"
         ${state.tab === id ? 'aria-current="page"' : ''} ${!ev && id !== 'setup' ? 'disabled' : ''}>${label}</button>`).join('')}
     </div></nav>
     <main id="main">${renderTab()}</main>`;
@@ -857,6 +1021,7 @@ function courtCard({ kind, id, label, ariaLabel = label, sides, score, requireWi
     return `<div class="court__side" data-side="${s}">${names}</div>`;
   };
   const val = (s) => (score ? score[s] : '');
+  const lock = !ready ? 'disabled' : state.readOnly ? 'readonly tabindex="-1"' : '';
   return `
     <article class="court" data-kind="${kind}" data-id="${id}" data-require="${requireWinner ? 1 : 0}" aria-label="${esc(ariaLabel)}">
       <svg class="court__lines" viewBox="0 0 2377 1097" preserveAspectRatio="none" aria-hidden="true">
@@ -873,8 +1038,8 @@ function courtCard({ kind, id, label, ariaLabel = label, sides, score, requireWi
       <span class="court__label">${esc(label)}</span>
       ${side(0)}
       <div class="court__score">
-        <input data-score="0" inputmode="numeric" autocomplete="off" placeholder="–" aria-label="${esc(ariaLabel)} 左侧局数" value="${val(0)}" ${ready ? '' : 'disabled'} />
-        <input data-score="1" inputmode="numeric" autocomplete="off" placeholder="–" aria-label="${esc(ariaLabel)} 右侧局数" value="${val(1)}" ${ready ? '' : 'disabled'} />
+        <input data-score="0" inputmode="numeric" autocomplete="off" placeholder="–" aria-label="${esc(ariaLabel)} 左侧局数" value="${val(0)}" ${lock} />
+        <input data-score="1" inputmode="numeric" autocomplete="off" placeholder="–" aria-label="${esc(ariaLabel)} 右侧局数" value="${val(1)}" ${lock} />
       </div>
       ${side(1)}
       <p class="court__problem" role="status" hidden></p>
@@ -1022,15 +1187,37 @@ function renderSetup() {
 
     <section class="panel panel--quiet">
       <h2>数据</h2>
-      <p class="hint">比分自动保存在这台设备的浏览器里。换设备前先导出，再在另一台设备上导入。</p>
+      <p class="hint">每场比赛有唯一 ID，以 JSON 格式自动保存在这台设备的浏览器里。换设备前先导出，再在另一台设备上导入。</p>
+      ${ev ? `<p class="hint">当前比赛 ID：<span class="event-id">${esc(ev.id)}</span></p>` : ''}
       <div class="actions">
         <button type="button" class="btn" data-action="export" ${ev ? '' : 'disabled'}>导出赛事文件</button>
         <button type="button" class="btn" data-action="import">导入赛事文件</button>
-        <button type="button" class="btn btn--danger" data-action="clear" ${ev ? '' : 'disabled'}>清空赛事</button>
+        <button type="button" class="btn" data-action="new-event" ${ev ? '' : 'disabled'}>新建一场</button>
+        <button type="button" class="btn btn--danger" data-action="delete-event" ${ev ? '' : 'disabled'}>删除这场</button>
         <input type="file" id="import-file" accept="application/json,.json" hidden />
       </div>
+      ${renderSavedEvents(ev)}
     </section>
   </form>`;
+}
+
+function renderSavedEvents(current) {
+  const list = storedEvents();
+  if (!list.length) return '';
+  const row = (e) => {
+    const matches = e.rounds.flatMap((r) => r.matches);
+    const scored = matches.filter((m) => m.score).length;
+    const isCurrent = current && current.id === e.id;
+    return `<li>
+      <div class="saved__info">
+        <span class="saved__name">${esc(e.name)}</span> ${isCurrent ? '<span class="saved__tag">当前</span>' : ''}
+        <span class="saved__meta">${esc(e.date || '')} · <span class="event-id">${esc(e.id)}</span> · ${scored}/${matches.length} 场已录入</span>
+      </div>
+      ${isCurrent ? '' : `<button type="button" class="btn" data-action="open-event" data-id="${esc(e.id)}">打开</button>
+      <button type="button" class="btn btn--danger" data-action="delete-stored" data-id="${esc(e.id)}">删除</button>`}
+    </li>`;
+  };
+  return `<h2 style="margin-top:18px">本机保存的比赛（${list.length}）</h2><ul class="saved">${list.map(row).join('')}</ul>`;
 }
 
 function readSetup() {
@@ -1179,8 +1366,11 @@ function absorbSignup(box) {
   return true;
 }
 
+/* Every draw is a new event with its own ID; an unplayed previous draw is dropped, a played one stays saved. */
 function schedule(s) {
-  if (hasAnyScore(state.event) && !confirm('重新生成对阵会清空已录入的比分和决赛，确定吗？')) return;
+  const previous = state.event;
+  if (hasAnyScore(previous) && !confirm('重新生成会开一场新比赛（新 ID）。已录比分的这场会保留在“本机保存的比赛”里，确定吗？')) return;
+  if (previous && !hasAnyScore(previous)) removeStoredEvent(previous.id);
   state.event = createEvent(s, randomSeed());
   state.draft = null;
   state.roundsTouched = true;
@@ -1200,8 +1390,11 @@ function renderRounds() {
       <div class="actions">
         <a class="btn" id="jump" href="#" hidden></a>
         <button type="button" class="btn" data-action="copy-schedule">复制对阵表</button>
+        <button type="button" class="btn" data-action="print-schedule">打印 / 导出 PDF</button>
+        <button type="button" class="btn btn--primary" data-action="share-link">分享链接</button>
       </div>
     </div>
+    <div id="share-panel">${renderSharePanel()}</div>
     ${ev.rounds.map((round) => `
       <section class="round" id="round-${round.index + 1}" data-round="${round.index}">
         <header class="round__head">
@@ -1213,6 +1406,20 @@ function renderRounds() {
           ${round.matches.map((m) => courtCard({ kind: 'group', id: m.id, label: courtLabel(ev, m.court), ariaLabel: `第 ${round.index + 1} 轮 ${courtLabel(ev, m.court)}`, sides: m.sides, score: m.score })).join('')}
         </div>
       </section>`).join('')}`;
+}
+
+function renderSharePanel() {
+  if (!state.share) return '';
+  return `<section class="share">
+    <h2 style="margin:0 0 8px;font-size:15px">分享链接 · <span class="event-id">${esc(state.event.id)}</span></h2>
+    <input class="share__url" id="share-url" readonly value="${esc(state.share)}" aria-label="分享链接" />
+    <p class="hint" style="margin:8px 0 0">打开链接的人只能查看对阵、排名和决赛，不能改比分。链接里是此刻的比分，录入新比分后请重新分享。</p>
+    <div class="actions">
+      <button type="button" class="btn btn--primary" data-action="copy-share">复制链接</button>
+      ${navigator.share ? '<button type="button" class="btn" data-action="native-share">发送给…</button>' : ''}
+      <button type="button" class="btn" data-action="close-share">收起</button>
+    </div>
+  </section>`;
 }
 
 function refreshRoundsChrome() {
@@ -1294,6 +1501,9 @@ function playoffChoice(ev) {
 
 function renderPlayoff() {
   const ev = state.event;
+  if (!ev.playoff && state.readOnly) {
+    return '<section class="panel"><h2>决赛阶段</h2><p class="hint">组织者还没有生成决赛对阵。</p></section>';
+  }
   if (!ev.playoff) {
     const { groups, options, chosen, seeds } = playoffChoice(ev);
     const { done, total } = progress(ev);
@@ -1326,13 +1536,14 @@ function renderPlayoff() {
     <div class="courts">
       ${playoffMatches(ev.playoff).map((m) => courtCard({ kind: 'playoff', id: m.stage, label: m.title, sides: m.sides, score: m.score, requireWinner: true })).join('')}
     </div>
-    <div class="actions">
+    ${state.readOnly ? '' : `<div class="actions">
       <button type="button" class="btn btn--danger" data-action="clear-playoff">取消决赛阶段</button>
-    </div>`;
+    </div>`}`;
 }
 
 /* ---------- score entry ---------- */
 function onScoreInput(input) {
+  if (state.readOnly) return;
   input.value = input.value.replace(/\D/g, '').slice(0, 2);
   const card = input.closest('.court');
   const [a, b] = [...card.querySelectorAll('input[data-score]')].map((el) => el.value);
@@ -1373,12 +1584,55 @@ function onScoreInput(input) {
   if (again) { again.focus(); again.setSelectionRange(again.value.length, again.value.length); }
 }
 
+function openEvent(ev) {
+  state.event = ev;
+  state.share = null;
+  state.draft = null;
+  state.roundsTouched = true;
+  state.courtsTouched = true;
+  state.tab = 'rounds';
+  save();
+  render();
+  window.scrollTo(0, 0);
+}
+function closeEvent() {
+  state.event = null;
+  state.share = null;
+  state.draft = null;
+  state.roundsTouched = false;
+  state.courtsTouched = false;
+  save();
+  render();
+}
+
+/* The print sheet is built for any print, including the browser's own menu, so the PDF is always the clean schedule. */
+let titleBeforePrint = '';
+window.addEventListener('beforeprint', () => {
+  const ev = state.event;
+  document.body.classList.toggle('printing-sheet', !!ev);
+  if (!ev) return;
+  $('#print').innerHTML = printSheet(ev);
+  titleBeforePrint = document.title;
+  document.title = `${ev.name}-对阵表-${ev.id}`;
+});
+window.addEventListener('afterprint', () => {
+  if (titleBeforePrint) document.title = titleBeforePrint;
+  titleBeforePrint = '';
+});
+
 /* ---------- events ---------- */
 document.addEventListener('click', async (e) => {
   const tab = e.target.closest('[data-tab]');
   if (tab) {
     state.tab = tab.dataset.tab;
     render();
+    return;
+  }
+  const jump = e.target.closest('#jump');
+  if (jump) {
+    e.preventDefault();
+    const target = document.querySelector(jump.getAttribute('href'));
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     return;
   }
   const btn = e.target.closest('[data-action]');
@@ -1396,7 +1650,7 @@ document.addEventListener('click', async (e) => {
       const blob = new Blob([JSON.stringify(ev, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `${ev.name || '奥赛制'}-${ev.date || ''}.json`;
+      a.download = `${ev.name || '奥赛制'}-${ev.id}.json`;
       a.click();
       URL.revokeObjectURL(a.href);
       break;
@@ -1404,16 +1658,53 @@ document.addEventListener('click', async (e) => {
     case 'import':
       $('#import-file').click();
       break;
-    case 'clear':
-      if (confirm('清空当前赛事的全部数据？')) {
-        state.event = null;
-        state.draft = null;
-        state.roundsTouched = false;
-        state.courtsTouched = false;
-        save();
+    case 'new-event':
+      closeEvent();
+      break;
+    case 'delete-event':
+      if (confirm(`删除比赛 ${ev.id}（${ev.name}）？删除后无法恢复。`)) {
+        removeStoredEvent(ev.id);
+        closeEvent();
+      }
+      break;
+    case 'open-event':
+      openEvent(parseEvent(localStorage.getItem(EVENT_PREFIX + btn.dataset.id)));
+      break;
+    case 'delete-stored':
+      if (confirm(`删除比赛 ${btn.dataset.id}？删除后无法恢复。`)) {
+        removeStoredEvent(btn.dataset.id);
         render();
       }
       break;
+    case 'print-schedule':
+      window.print();
+      break;
+    case 'share-link':
+      state.share = state.readOnly ? location.href : await shareLink(ev);
+      $('#share-panel').innerHTML = renderSharePanel();
+      $('#share-url').select();
+      break;
+    case 'copy-share':
+      toast((await copyText(state.share)) ? '链接已复制，发到群里即可' : '复制失败，请长按上面的链接手动复制');
+      break;
+    case 'native-share':
+      navigator.share({ title: `${ev.name} · 对阵表`, url: state.share }).catch(() => {});
+      break;
+    case 'close-share':
+      state.share = null;
+      $('#share-panel').innerHTML = '';
+      break;
+    case 'save-shared': {
+      const exists = localStorage.getItem(EVENT_PREFIX + ev.id);
+      if (exists && !confirm(`本机已有比赛 ${ev.id}，用链接里的版本覆盖它吗？`)) return;
+      const { sharedAt, ...own } = ev;
+      state.readOnly = false;
+      state.sharedAt = '';
+      history.replaceState(null, '', location.href.split('#')[0]);
+      openEvent(own);
+      toast(`已保存到本机：${ev.id}`);
+      break;
+    }
     case 'copy-schedule':
       toast((await copyText(scheduleText(ev))) ? '对阵表已复制，可以直接粘贴到群里' : '复制失败，请截图分享');
       break;
@@ -1476,15 +1767,10 @@ document.addEventListener('change', (e) => {
     file.text().then((raw) => {
       try {
         const imported = parseEvent(raw);
-        if (state.event && !confirm('导入会覆盖当前赛事，确定吗？')) return;
-        state.event = imported;
-        state.draft = null;
-        state.roundsTouched = true;
-        state.courtsTouched = true;
-        state.tab = 'rounds';
-        save();
-        render();
-        toast('已导入');
+        if (localStorage.getItem(EVENT_PREFIX + imported.id) &&
+            !confirm(`本机已有比赛 ${imported.id}，用导入的文件覆盖它吗？`)) return;
+        openEvent(imported);
+        toast(`已导入 ${imported.id}`);
       } catch (err) {
         toast(err instanceof SyntaxError ? '文件内容不是有效的 JSON' : err.message);
       }
@@ -1496,7 +1782,25 @@ document.addEventListener('focusin', (e) => {
   if (e.target.matches('input[data-score]')) e.target.select();
 });
 
-render();
+async function boot() {
+  const payload = sharedPayload();
+  if (payload) {
+    try {
+      const ev = await readSharedEvent(payload);
+      state.event = ev;
+      state.readOnly = true;
+      state.sharedAt = ev.sharedAt || '';
+      state.tab = 'rounds';
+    } catch {
+      toast('这个分享链接不完整或已损坏，无法读取对阵');
+    }
+  }
+  render();
+}
+window.addEventListener('hashchange', () => {
+  if (sharedPayload()) location.reload();
+});
+boot();
 </script>
 </body>
 </html>
