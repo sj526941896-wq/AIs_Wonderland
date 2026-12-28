@@ -7,7 +7,7 @@ const { consult } = profile;
 
 export interface Props {
   title?: string;
-  currentPage?: 'home' | 'learn' | 'consult' | 'journal';
+  currentPage?: 'home' | 'learn' | 'consult' | 'journal' | 'tools';
   showStickyConsult?: boolean;
 }
 
@@ -41,6 +41,7 @@ const siteName = '涂工网球';
           <a href="/learn/" class={`nav-link${currentPage === 'learn' ? ' active' : ''}`}>教学</a>
           <a href="/consult/" class={`nav-link${currentPage === 'consult' ? ' active' : ''}`}>咨询</a>
           <a href="/journal/" class={`nav-link${currentPage === 'journal' ? ' active' : ''}`}>资讯</a>
+          <a href="/tools/aosai/" class={`nav-link${currentPage === 'tools' ? ' active' : ''}`}>奥赛制</a>
         </div>
       </div>
     </nav>
