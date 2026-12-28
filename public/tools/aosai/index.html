@@ -699,6 +699,7 @@ const state = {
   readOnly: false,
   sharedAt: '',
   share: null,
+  live: false,
 };
 if (!state.event) state.tab = 'setup';
 state.roundsTouched = !!state.event;
@@ -744,9 +745,73 @@ function removeStoredEvent(id) {
 }
 
 /* ---------- share links ---------- */
-/* The event travels in the URL fragment (#id=…&d=…), which browsers never send to the server.
-   d is "z" + base64url(deflate-raw(JSON)), or "j" + base64url(JSON) where CompressionStream is missing. */
+/* Short links (?id=AOS-…) load the event from the Cloudflare share API, which stores it under its ID.
+   The API hands the first device that publishes an event a secret edit key; only that device can update it.
+   Older long links (#id=…&d=…) still open. */
 const PUBLIC_URL = 'https://ais.aitennis.top/tools/aosai/';
+const SHARE_API = 'https://aosai-api.aitennis.top';
+const EDIT_PREFIX = 'aosai:edit:';
+const LIVE_POLL_MS = 15000;
+
+function shortLink(id) {
+  const base = location.protocol.startsWith('http') ? location.href.split(/[?#]/)[0] : PUBLIC_URL;
+  return `${base}?id=${encodeURIComponent(id)}`;
+}
+
+/* Publishes (first time) or updates the shared copy. Returns false when offline or the API is unreachable. */
+async function publishEvent(ev) {
+  if (!location.protocol.startsWith('http')) return false;
+  const editKey = localStorage.getItem(EDIT_PREFIX + ev.id);
+  const { updatedAt, sharedAt, ...event } = ev;
+  try {
+    const res = await fetch(`${SHARE_API}/api/events/${encodeURIComponent(ev.id)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...(editKey ? { Authorization: `Bearer ${editKey}` } : {}) },
+      body: JSON.stringify({ event }),
+    });
+    if (res.status === 201) {
+      localStorage.setItem(EDIT_PREFIX + ev.id, (await res.json()).editKey);
+      return true;
+    }
+    if (res.status === 403) {
+      toast('这个比赛 ID 已由另一台设备发布，本机不能更新它的分享');
+      return false;
+    }
+    return res.ok;
+  } catch { return false; }
+}
+
+let syncTimer = 0;
+/* After a shared event changes, push the update a moment later (batches rapid score entry). */
+function scheduleSync() {
+  const ev = state.event;
+  if (!ev || state.readOnly || !localStorage.getItem(EDIT_PREFIX + ev.id)) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => publishEvent(state.event), 800);
+}
+
+async function fetchShared(id) {
+  const res = await fetch(`${SHARE_API}/api/events/${encodeURIComponent(id)}`, { cache: 'no-store' });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`share api ${res.status}`);
+  const data = await res.json();
+  return { event: parseEvent(JSON.stringify(data.event)), updatedAt: data.updatedAt };
+}
+
+let liveUpdatedAt = '';
+async function refreshLive() {
+  if (!state.live || document.hidden || !state.event) return;
+  try {
+    const got = await fetchShared(state.event.id);
+    if (!got || got.updatedAt === liveUpdatedAt) return;
+    liveUpdatedAt = got.updatedAt;
+    state.event = got.event;
+    state.sharedAt = got.updatedAt;
+    render();
+  } catch { /* offline for a moment; the next poll retries */ }
+}
+setInterval(refreshLive, LIVE_POLL_MS);
+document.addEventListener('visibilitychange', refreshLive);
 
 function toBase64Url(bytes) {
   let bin = '';
@@ -805,6 +870,7 @@ function save() {
       localStorage.removeItem(CURRENT_KEY);
     }
   } catch { toast('浏览器不允许保存，刷新页面后数据会丢失'); }
+  scheduleSync();
 }
 
 function createEvent(setup, seed) {
@@ -988,7 +1054,7 @@ function render() {
       </div>
     </header>
     ${state.readOnly ? `<div class="viewer-bar"><div class="viewer-bar__inner">
-      <span class="viewer-bar__text">只读查看 · 比分截至 ${esc(formatTime(state.sharedAt))}。比分更新后请向组织者要新链接。</span>
+      <span class="viewer-bar__text">只读查看 · 比分截至 ${esc(formatTime(state.sharedAt))}${state.live ? '，自动刷新' : '。比分更新后请向组织者要新链接'}。</span>
       <button type="button" class="btn" data-action="save-shared">保存到本机（可录分）</button>
     </div></div>` : ''}
     <nav class="tabs" aria-label="页面"><div class="tabs__inner">
@@ -1413,7 +1479,9 @@ function renderSharePanel() {
   return `<section class="share">
     <h2 style="margin:0 0 8px;font-size:15px">分享链接 · <span class="event-id">${esc(state.event.id)}</span></h2>
     <input class="share__url" id="share-url" readonly value="${esc(state.share)}" aria-label="分享链接" />
-    <p class="hint" style="margin:8px 0 0">打开链接的人只能查看对阵、排名和决赛，不能改比分。链接里是此刻的比分，录入新比分后请重新分享。</p>
+    <p class="hint" style="margin:8px 0 0">${state.share.includes('?id=')
+      ? '打开链接的人只能查看，不能改比分。之后录入的比分会自动同步，大家刷新或稍等片刻就能看到。'
+      : '暂时连不上分享服务，这是离线长链接：只能看到此刻的比分，更新后需要重新分享。'}</p>
     <div class="actions">
       <button type="button" class="btn btn--primary" data-action="copy-share">复制链接</button>
       ${navigator.share ? '<button type="button" class="btn" data-action="native-share">发送给…</button>' : ''}
@@ -1680,7 +1748,14 @@ document.addEventListener('click', async (e) => {
       window.print();
       break;
     case 'share-link':
-      state.share = state.readOnly ? location.href : await shareLink(ev);
+      if (state.readOnly) {
+        state.share = state.live ? shortLink(ev.id) : location.href;
+      } else if (await publishEvent(ev)) {
+        state.share = shortLink(ev.id);
+      } else {
+        toast('连不上分享服务，先生成离线长链接');
+        state.share = await shareLink(ev);
+      }
       $('#share-panel').innerHTML = renderSharePanel();
       $('#share-url').select();
       break;
@@ -1699,8 +1774,9 @@ document.addEventListener('click', async (e) => {
       if (exists && !confirm(`本机已有比赛 ${ev.id}，用链接里的版本覆盖它吗？`)) return;
       const { sharedAt, ...own } = ev;
       state.readOnly = false;
+      state.live = false;
       state.sharedAt = '';
-      history.replaceState(null, '', location.href.split('#')[0]);
+      history.replaceState(null, '', location.href.split(/[?#]/)[0]);
       openEvent(own);
       toast(`已保存到本机：${ev.id}`);
       break;
@@ -1783,8 +1859,29 @@ document.addEventListener('focusin', (e) => {
 });
 
 async function boot() {
+  const shortId = new URLSearchParams(location.search).get('id');
   const payload = sharedPayload();
-  if (payload) {
+  if (shortId) {
+    try {
+      const got = await fetchShared(shortId.toUpperCase());
+      if (!got) {
+        toast(`找不到比赛 ${shortId}，链接可能有误或已过期`);
+      } else if (localStorage.getItem(EDIT_PREFIX + got.event.id) && localStorage.getItem(EVENT_PREFIX + got.event.id)) {
+        /* The organizer's own device opens the link in edit mode. */
+        state.event = parseEvent(localStorage.getItem(EVENT_PREFIX + got.event.id));
+        state.tab = 'rounds';
+      } else {
+        state.event = got.event;
+        state.readOnly = true;
+        state.live = true;
+        state.sharedAt = got.updatedAt;
+        liveUpdatedAt = got.updatedAt;
+        state.tab = 'rounds';
+      }
+    } catch {
+      toast('暂时连不上分享服务，请稍后再打开这个链接');
+    }
+  } else if (payload) {
     try {
       const ev = await readSharedEvent(payload);
       state.event = ev;
